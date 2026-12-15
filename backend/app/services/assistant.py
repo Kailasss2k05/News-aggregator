@@ -276,3 +276,44 @@ def history_today(user_id: str) -> dict:
         return {"reply": 'You haven\'t added anything to your history today. Open an article and press "Add to History".'}
     noun = "article" if len(recent) == 1 else "articles"
     return {"reply": f"Today you read {len(recent)} {noun}:", "articles": recent}
+
+
+# =====================================================================
+# Extra: "60-second brief" - a short radio-style script read aloud by the browser
+# =====================================================================
+
+BRIEF_PROMPT = (
+    "You are a friendly radio news anchor. Write a spoken news brief under 150 words: "
+    "a one-line intro, then one short sentence per story, then a one-line sign-off. "
+    "Use only the facts given. Plain text only, no markdown, no bullet symbols."
+)
+BRIEF_STORIES = 5
+
+
+def make_brief(category: str) -> dict:
+    stories = aggregator.get_pool(category)[:BRIEF_STORIES]
+    label = TAB_LABEL[category]
+    if not stories:
+        return {"script": f"There are no {label} stories right now. Check back soon.", "engine": "extractive"}
+
+    if summarizer.groq_client:
+        try:
+            listing = "\n".join(f"- {a['title']}: {a['description']}" for a in stories)
+            resp = summarizer.groq_client.chat.completions.create(
+                model=config.GROQ_MODEL,
+                temperature=0.5,
+                messages=[
+                    {"role": "system", "content": BRIEF_PROMPT},
+                    {"role": "user", "content": f"Category: {label}\nStories:\n{listing}"},
+                ],
+            )
+            script = re.sub(r"<think>.*?</think>", "", resp.choices[0].message.content or "", flags=re.DOTALL).strip()
+            if script:
+                return {"script": script, "engine": "groq"}
+        except Exception as e:
+            log.warning("Groq brief failed: %s", type(e).__name__)
+
+    # Fallback: stitch together the first summary sentence of each story.
+    lines = [summarizer.extractive_summary(a)[0] for a in stories]
+    script = f"Here's your {label} brief. " + " ".join(lines) + " That's your brief. Thanks for listening."
+    return {"script": script, "engine": "extractive"}

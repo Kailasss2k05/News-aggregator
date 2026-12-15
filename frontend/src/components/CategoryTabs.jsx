@@ -7,7 +7,7 @@ const TOPICS = [
   { key: 'sports', label: 'Sports' },
 ]
 
-export default function CategoryTabs({ active, onChange, savedCount }) {
+export default function CategoryTabs({ active, onChange, savedCount, children }) {
   const tab = (key, label) => (
     <button
       key={key}
@@ -25,6 +25,7 @@ export default function CategoryTabs({ active, onChange, savedCount }) {
       <span className="tab-divider" />
       {tab('saved', savedCount ? `Saved (${savedCount})` : 'Saved')}
       {tab('history', 'History')}
+      {children /* e.g. the 60-second brief button */}
     </nav>
   )
 }

@@ -19,3 +19,12 @@ def ask_article(body: ArticleQuestion):
 @router.post("/assistant", response_model=AssistantReply)
 def news_assistant(body: AssistantRequest):
     return assistant.handle_message(body.user_id, body.message)
+
+
+@router.post("/brief")
+def news_brief(body: dict):
+    """Extra: 60-second spoken brief for a category -> {script, engine}."""
+    category = str(body.get("category", "tech")).lower()
+    if category not in assistant.TAB_LABEL:
+        category = "tech"
+    return assistant.make_brief(category)

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { addBookmark, getBookmarks, removeBookmark } from './api'
 import ArticleCard from './components/ArticleCard'
+import BriefPlayer from './components/BriefPlayer'
 import CategoryTabs from './components/CategoryTabs'
 import Feed from './components/Feed'
 import HistoryView from './components/HistoryView'
@@ -59,7 +60,9 @@ export default function App() {
         <p>Top stories from NewsAPI and GNews, in one calm feed.</p>
       </header>
 
-      <CategoryTabs active={view} onChange={changeView} savedCount={bookmarks.length} />
+      <CategoryTabs active={view} onChange={changeView} savedCount={bookmarks.length}>
+        {view !== 'saved' && view !== 'history' && <BriefPlayer key={view} category={view} />}
+      </CategoryTabs>
 
       <main className="content">
         {view === 'saved' ? (

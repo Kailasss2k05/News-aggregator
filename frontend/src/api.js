@@ -67,3 +67,6 @@ export const askArticle = (article, question) => postJson('/chat/article', { art
 // R8: News Assistant -> { reply, action?: {type, value}, articles? }
 export const askAssistant = (message) =>
   postJson('/chat/assistant', { user_id: getUserId(), message })
+
+// Extra: 60-second spoken brief -> { script, engine }
+export const getBrief = (category) => postJson('/chat/brief', { category })
