@@ -1,0 +1,29 @@
+// All backend calls live here, so components never build URLs themselves.
+const BASE = 'http://localhost:8000/api'
+
+// fetch wrapper: turns network failures and non-2xx responses into readable errors.
+async function request(path, options) {
+  let res
+  try {
+    res = await fetch(BASE + path, options)
+  } catch {
+    throw new Error('Cannot reach the server. Is the backend running on port 8000?')
+  }
+  if (!res.ok) {
+    let message = `Request failed (${res.status})`
+    try {
+      const body = await res.json()
+      if (typeof body.detail === 'string') message = body.detail
+    } catch {
+      // body wasn't JSON; keep the generic message
+    }
+    throw new Error(message)
+  }
+  return res.json()
+}
+
+// R1/R2/R4: one page of the feed -> { articles, page, has_more }
+export function getArticles(category, page = 1, pageSize = 12) {
+  const params = new URLSearchParams({ category, page, page_size: pageSize })
+  return request(`/articles?${params}`)
+}
