@@ -13,6 +13,7 @@ A personalised news platform that aggregates articles from **NewsAPI** and **GNe
 | R6 | Summarize button → 3-bullet AI summary (Groq, simulated fallback) | ✅ |
 | R7 | Extra: Ask-this-article chat | ✅ |
 | R8 | Extra: News Assistant chatbot (natural-language commands) | ✅ |
+| ⭐ | Bonus: "▶ 60-second brief" – Groq writes a radio-style script of the top 5 stories, read aloud with the browser's Web Speech API (offline fallback: first summary line of each story) | ✅ |
 
 ## Architecture
 ```
