@@ -373,3 +373,72 @@ button {
     font-size: 1.3rem;
   }
 }
+
+/* ---------- summarize on card (R6) ---------- */
+.card-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.card-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 14px;
+}
+
+.btn-small {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  font-size: 0.85rem;
+}
+
+.spinner-small {
+  width: 13px;
+  height: 13px;
+}
+
+.card-error {
+  font-size: 0.8rem;
+  color: var(--danger);
+}
+
+.card-expanded {
+  border-color: var(--accent);
+}
+
+.summary {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  animation: fade-in 0.25s ease-out;
+}
+
+.summary-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--accent);
+}
+
+.summary ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 0.9rem;
+}
+
+.summary li + li {
+  margin-top: 6px;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}

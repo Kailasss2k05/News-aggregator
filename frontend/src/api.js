@@ -28,6 +28,11 @@ export function getArticles(category, page = 1, pageSize = 12) {
   return request(`/articles?${params}`)
 }
 
+// R6: 3-bullet summary -> { bullets, engine }. The article is sent along
+// in case the server no longer has it in memory (e.g. after a restart).
+export const summarizeArticle = (article) =>
+  postJson(`/articles/${article.id}/summarize`, { article })
+
 // R5: anonymous user id, created once and kept in localStorage.
 export function getUserId() {
   let uid = localStorage.getItem('uid')

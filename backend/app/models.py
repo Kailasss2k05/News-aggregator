@@ -29,3 +29,12 @@ class ArticlePage(BaseModel):
 class HistoryEntry(BaseModel):
     article: Article
     read_at: datetime
+
+
+class SummarizeRequest(BaseModel):
+    article: Optional[Article] = None  # sent by the frontend in case the server has no copy
+
+
+class Summary(BaseModel):
+    bullets: List[str]   # always exactly 3
+    engine: str          # "groq" | "extractive"

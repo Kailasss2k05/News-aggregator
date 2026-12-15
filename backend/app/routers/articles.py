@@ -1,10 +1,10 @@
-"""Article endpoints. GET /api/articles (R4). Summarize endpoint is added in Task 4."""
+"""Article endpoints: the feed (R4) and the Summarization Engine (R6)."""
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Query
 
-from app.models import ArticlePage
-from app.services import aggregator
+from app.models import ArticlePage, Summary, SummarizeRequest
+from app.services import aggregator, summarizer
 
 router = APIRouter(tags=["articles"])
 
@@ -25,3 +25,19 @@ def list_articles(
         )
     q = q.strip() if q else None
     return aggregator.get_articles(category, page, page_size, q)
+
+
+@router.post("/articles/{article_id}/summarize", response_model=Summary)
+def summarize_article(article_id: str, body: Optional[SummarizeRequest] = None):
+    """3-bullet summary. Uses the server's copy of the article if it has one,
+    otherwise the article sent in the body (e.g. after a server restart).
+
+    A plain `def` (not async) so FastAPI runs it in a worker thread and the
+    blocking Groq call / simulated delay don't freeze other requests.
+    """
+    article = aggregator.ARTICLE_INDEX.get(article_id)
+    if article is None and body and body.article and body.article.id == article_id:
+        article = body.article.model_dump()
+    if article is None:
+        raise HTTPException(status_code=404, detail="Article not found. Reload the feed and try again.")
+    return summarizer.summarize(article)
