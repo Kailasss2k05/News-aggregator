@@ -60,3 +60,10 @@ export const removeBookmark = (articleId) =>
 
 export const getHistory = () => request(`${userPath()}/history`)
 export const addHistory = (article) => postJson(`${userPath()}/history`, article)
+
+// R7: question about one article -> { answer, engine }
+export const askArticle = (article, question) => postJson('/chat/article', { article, question })
+
+// R8: News Assistant -> { reply, action?: {type, value}, articles? }
+export const askAssistant = (message) =>
+  postJson('/chat/assistant', { user_id: getUserId(), message })

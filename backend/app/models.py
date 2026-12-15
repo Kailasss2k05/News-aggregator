@@ -5,7 +5,7 @@
 from datetime import datetime
 from typing import List, Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class Article(BaseModel):
@@ -38,3 +38,31 @@ class SummarizeRequest(BaseModel):
 class Summary(BaseModel):
     bullets: List[str]   # always exactly 3
     engine: str          # "groq" | "extractive"
+
+
+# ---------- chat (R7, R8) ----------
+
+class ArticleQuestion(BaseModel):
+    article: Article
+    question: str = Field(..., min_length=1, max_length=500)
+
+
+class ArticleAnswer(BaseModel):
+    answer: str
+    engine: str          # "groq" | "extractive"
+
+
+class AssistantRequest(BaseModel):
+    user_id: str = Field(..., min_length=1, max_length=64)
+    message: str = Field(..., min_length=1, max_length=500)
+
+
+class AssistantAction(BaseModel):
+    type: str            # "switch_tab" | "search"
+    value: str
+
+
+class AssistantReply(BaseModel):
+    reply: str
+    action: Optional[AssistantAction] = None
+    articles: Optional[List[Article]] = None

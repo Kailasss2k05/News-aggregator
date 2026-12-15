@@ -129,7 +129,8 @@ def extractive_summary(article: dict) -> list[str]:
 
 # ---------- main entry ----------
 
-def summarize(article: dict) -> dict:
+def summarize(article: dict, simulate_latency: bool = True) -> dict:
+    """simulate_latency=False is used by the bookmark digest, which summarises several at once."""
     article_id = article["id"]
 
     try:
@@ -142,7 +143,8 @@ def summarize(article: dict) -> dict:
     bullets = groq_summary(article)
     engine = "groq"
     if bullets is None:
-        time.sleep(0.8)  # simulated "AI request" latency so the UI behaves the same
+        if simulate_latency:
+            time.sleep(0.8)  # simulated "AI request" latency so the UI behaves the same
         bullets = extractive_summary(article)
         engine = "extractive"
     else:

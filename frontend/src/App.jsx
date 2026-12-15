@@ -4,6 +4,7 @@ import ArticleCard from './components/ArticleCard'
 import CategoryTabs from './components/CategoryTabs'
 import Feed from './components/Feed'
 import HistoryView from './components/HistoryView'
+import NewsAssistant from './components/NewsAssistant'
 import ReadingModal from './components/ReadingModal'
 import './App.css'
 
@@ -76,6 +77,8 @@ export default function App() {
           <Feed key={view} category={view} onOpen={setSelected} />
         )}
       </main>
+
+      <NewsAssistant onSwitchTab={changeView} onOpen={setSelected} />
 
       {selected && (
         <ReadingModal

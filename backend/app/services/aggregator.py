@@ -185,17 +185,25 @@ def get_pool(category: str) -> list[dict]:
     return pool
 
 
-def search(q: str) -> list[dict]:
-    """Keyword search across all categories (used by the News Assistant)."""
-    # Whole-word match, so "ai" doesn't match "said" or "again". Every word must appear.
+def search(q: str, match_all: bool = True) -> list[dict]:
+    """Keyword search across all categories.
+
+    match_all=True : every word must appear; newest first.
+    match_all=False: any word may appear; ranked by score, where earlier words
+                     count more ("RAM prices": RAM matters more than prices).
+    Whole-word match, so "ai" doesn't match "said" or "again".
+    """
     patterns = [re.compile(rf"\b{re.escape(w)}\b", re.IGNORECASE) for w in q.split()]
-    results = {}
+    scored = {}
     for category in CATEGORIES:
         for a in get_pool(category):
             text = f"{a['title']} {a['description']} {a['content']}"
-            if all(p.search(text) for p in patterns):
-                results.setdefault(a["id"], a)
-    return sorted(results.values(), key=lambda a: a["published_at"], reverse=True)
+            matched = [i for i, p in enumerate(patterns) if p.search(text)]
+            if len(matched) == len(patterns) or (not match_all and matched):
+                score = sum(len(patterns) - i for i in matched)
+                scored.setdefault(a["id"], (score, a))
+    ranked = sorted(scored.values(), key=lambda s: (s[0], s[1]["published_at"]), reverse=True)
+    return [a for _, a in ranked]
 
 
 def get_articles(category: str, page: int, page_size: int, q: str | None = None) -> dict:

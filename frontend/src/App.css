@@ -442,3 +442,209 @@ button {
     transform: translateY(-4px);
   }
 }
+
+/* ---------- shared chat bubbles (R7, R8) ---------- */
+.chat-msg {
+  max-width: 88%;
+  margin-bottom: 8px;
+  padding: 9px 13px;
+  border-radius: 14px;
+  font-size: 0.92rem;
+}
+
+.chat-msg p {
+  margin: 0;
+  white-space: pre-wrap; /* keep line breaks from the backend */
+}
+
+.chat-msg small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.chat-user {
+  margin-left: auto;
+  background: var(--text);
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+
+.chat-bot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  background: #f0efeb;
+  border-bottom-left-radius: 4px;
+}
+
+.chat-bot:has(.spinner) {
+  flex-direction: row;
+  align-items: center;
+  color: var(--muted);
+}
+
+.chat-error {
+  background: #fdecea;
+  color: var(--danger);
+}
+
+.chat-input {
+  display: flex;
+  gap: 8px;
+}
+
+.chat-input input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font: inherit;
+  font-size: 0.92rem;
+}
+
+.chat-input input:focus {
+  outline: 2px solid var(--accent-soft);
+  border-color: var(--accent);
+}
+
+/* ---------- ask this article (R7) ---------- */
+.ask {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.ask h3 {
+  margin: 0 0 12px;
+  font-size: 1rem;
+}
+
+.ask-item {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- news assistant (R8) ---------- */
+.assistant-fab {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 50;
+  width: 58px;
+  height: 58px;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-size: 1.6rem;
+  box-shadow: 0 8px 24px rgba(31, 79, 209, 0.35);
+  transition: transform 0.15s;
+}
+
+.assistant-fab:hover {
+  transform: scale(1.06);
+}
+
+.assistant-panel {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  width: min(380px, calc(100vw - 32px));
+  height: min(560px, calc(100vh - 48px));
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.18);
+  overflow: hidden;
+}
+
+.assistant-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: var(--accent);
+  color: #fff;
+}
+
+.assistant-close {
+  border: none;
+  background: transparent;
+  color: #fff;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.assistant-messages {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 14px;
+  overflow-y: auto;
+}
+
+.assistant-panel .chat-input {
+  padding: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  padding: 5px 11px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--accent);
+  font-size: 0.8rem;
+}
+
+.chip:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+
+.chat-articles {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chat-articles li + li {
+  margin-top: 6px;
+}
+
+.chat-articles button {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.chat-articles button:hover {
+  border-color: var(--accent);
+}
+
+.chat-articles span {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
