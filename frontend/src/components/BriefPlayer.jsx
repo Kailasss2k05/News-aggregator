@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { getBrief } from '../api'
 
 // Extra: "60-second brief". The backend writes a radio-style script for the
@@ -55,7 +56,10 @@ export default function BriefPlayer({ category }) {
       <button className="tab tab-brief" onClick={active ? stop : play} disabled={state === 'loading'}>
         {state === 'loading' ? 'Preparing…' : active ? '■ Stop brief' : '▶ 60-second brief'}
       </button>
-      {(active || error) && (
+      {/* Portal: render the captions straight into <body>. Inside the tab bar, its
+          backdrop-filter would make position:fixed relative to the bar, not the window. */}
+      {(active || error) &&
+        createPortal(
         <div className="brief-captions" role="status">
           {error ? (
             <p className="modal-error">{error}</p>
@@ -72,7 +76,8 @@ export default function BriefPlayer({ category }) {
               </div>
             </>
           )}
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   )
