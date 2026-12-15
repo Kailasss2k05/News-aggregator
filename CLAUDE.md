@@ -9,7 +9,7 @@
 - **Backend:** Python 3.10+, FastAPI, Uvicorn, pymongo (sync), requests, python-dotenv, groq SDK.
 - **Database:** MongoDB (`MONGODB_URI`, default `mongodb://localhost:27017`, db `news_aggregator`).
 - **News sources:** NewsAPI (`NEWSAPI_KEY`) and GNews (`GNEWS_API_KEY`). Use whichever keys exist; if none or both fail, use `backend/app/data/mock_articles.json`.
-- **LLM:** Groq (`GROQ_API_KEY`, model `llama-3.1-8b-instant`). If no key or the call fails, fall back to the extractive summariser in `services/summarizer.py`.
+- **LLM:** Groq (`GROQ_API_KEY`, model `qwen/qwen3.8-27b`). If no key or the call fails, fall back to the extractive summariser in `services/summarizer.py`.
 - **Frontend:** React 18 + Vite (JavaScript, not TypeScript), plain CSS (one `App.css`). No UI library needed.
 
 ## Folder structure
