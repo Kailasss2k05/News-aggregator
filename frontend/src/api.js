@@ -27,3 +27,31 @@ export function getArticles(category, page = 1, pageSize = 12) {
   const params = new URLSearchParams({ category, page, page_size: pageSize })
   return request(`/articles?${params}`)
 }
+
+// R5: anonymous user id, created once and kept in localStorage.
+export function getUserId() {
+  let uid = localStorage.getItem('uid')
+  if (!uid) {
+    uid = crypto.randomUUID()
+    localStorage.setItem('uid', uid)
+  }
+  return uid
+}
+
+function postJson(path, body) {
+  return request(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
+const userPath = () => `/users/${getUserId()}`
+
+export const getBookmarks = () => request(`${userPath()}/bookmarks`)
+export const addBookmark = (article) => postJson(`${userPath()}/bookmarks`, article)
+export const removeBookmark = (articleId) =>
+  request(`${userPath()}/bookmarks/${articleId}`, { method: 'DELETE' })
+
+export const getHistory = () => request(`${userPath()}/history`)
+export const addHistory = (article) => postJson(`${userPath()}/history`, article)

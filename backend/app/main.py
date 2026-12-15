@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import config, db
-from app.routers import articles
+from app.routers import articles, users
 
 logging.basicConfig(level=logging.INFO)
 
@@ -25,7 +25,7 @@ def health():
 
 
 app.include_router(articles.router, prefix="/api")
-# TODO (Task 3, 5): users and chat routers
-# from app.routers import users, chat
-# app.include_router(users.router, prefix="/api")
+app.include_router(users.router, prefix="/api")
+# TODO (Task 5): chat router
+# from app.routers import chat
 # app.include_router(chat.router, prefix="/api")

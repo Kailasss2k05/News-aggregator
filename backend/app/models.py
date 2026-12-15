@@ -2,6 +2,7 @@
 
 `Article` is the single unified model: the frontend never sees raw NewsAPI/GNews data.
 """
+from datetime import datetime
 from typing import List, Optional
 
 from pydantic import BaseModel
@@ -23,3 +24,8 @@ class ArticlePage(BaseModel):
     articles: List[Article]
     page: int
     has_more: bool
+
+
+class HistoryEntry(BaseModel):
+    article: Article
+    read_at: datetime
