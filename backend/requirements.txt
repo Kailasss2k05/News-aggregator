@@ -1,0 +1,6 @@
+fastapi
+uvicorn[standard]
+pymongo
+requests
+python-dotenv
+groq

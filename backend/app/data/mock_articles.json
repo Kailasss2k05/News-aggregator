@@ -1,0 +1,178 @@
+[
+  {
+    "id": "c0ab6c4bd5e13111",
+    "title": "Chipmakers race to build more efficient AI accelerators",
+    "description": "Several semiconductor firms unveiled new AI chips focused on lower power use.",
+    "content": "Several semiconductor companies announced new accelerators designed for AI workloads. The chips promise better performance per watt than previous generations. Data centre operators have been pushing for lower energy costs as AI demand grows. Analysts expect the first shipments next year. Competition in the AI hardware market continues to intensify.",
+    "url": "https://example.com/news/tech/1",
+    "image": "https://picsum.photos/seed/tech1/640/360",
+    "source": "Sample Wire (mock)",
+    "category": "tech",
+    "published_at": "2026-12-15T03:00:00Z"
+  },
+  {
+    "id": "5bd641e9bc9af9ed",
+    "title": "Open-source AI models gain ground in enterprise adoption",
+    "description": "Companies are increasingly testing open-weight models for internal tools.",
+    "content": "A new industry survey found more enterprises experimenting with open-weight AI models. Data privacy and cost control were the top reasons cited. Many teams run the models on their own cloud infrastructure. Proprietary models still lead on complex reasoning tasks. Most firms plan to use a mix of both approaches.",
+    "url": "https://example.com/news/tech/2",
+    "image": "https://picsum.photos/seed/tech2/640/360",
+    "source": "Sample Wire (mock)",
+    "category": "tech",
+    "published_at": "2026-12-15T00:00:00Z"
+  },
+  {
+    "id": "36b647e97f791222",
+    "title": "Smartphone makers bring on-device AI features to mid-range phones",
+    "description": "On-device AI tools such as live translation are reaching cheaper handsets.",
+    "content": "Smartphone brands are adding on-device AI features to mid-range models. Features include live call translation and photo editing. Running AI on the device improves privacy and works offline. Battery life remains a concern for heavier features. Industry watchers expect wider rollout through next year.",
+    "url": "https://example.com/news/tech/3",
+    "image": "https://picsum.photos/seed/tech3/640/360",
+    "source": "Sample Wire (mock)",
+    "category": "tech",
+    "published_at": "2026-12-14T21:00:00Z"
+  },
+  {
+    "id": "f017c3d745ba6718",
+    "title": "Cloud providers expand data centre capacity in India",
+    "description": "New regions aim to reduce latency and meet data residency needs.",
+    "content": "Major cloud providers announced additional data centre capacity in India. The expansion targets lower latency for local users. Data residency requirements in regulated sectors are a key driver. Startups and enterprises are expected to benefit from more local options. The investments also include renewable energy commitments.",
+    "url": "https://example.com/news/tech/4",
+    "image": "https://picsum.photos/seed/tech4/640/360",
+    "source": "Sample Wire (mock)",
+    "category": "tech",
+    "published_at": "2026-12-14T18:00:00Z"
+  },
+  {
+    "id": "4bbba1f59361480a",
+    "title": "Central bank holds interest rates steady amid easing inflation",
+    "description": "Policymakers kept rates unchanged and signalled a cautious outlook.",
+    "content": "The central bank kept its key interest rate unchanged at its latest meeting. Officials said inflation has been easing over recent months. Markets reacted calmly to the widely expected decision. Analysts now expect a possible rate cut in the coming quarters. The bank said it will continue to watch food prices closely.",
+    "url": "https://example.com/news/finance/1",
+    "image": "https://picsum.photos/seed/finance1/640/360",
+    "source": "Sample Wire (mock)",
+    "category": "finance",
+    "published_at": "2026-12-14T15:00:00Z"
+  },
+  {
+    "id": "ebba1360efd03946",
+    "title": "Stock markets close higher led by technology shares",
+    "description": "Benchmark indices gained as investors bought into tech and banking stocks.",
+    "content": "Benchmark stock indices ended the day higher. Technology and banking shares led the gains. Foreign investors were net buyers for the third straight session. Market experts pointed to strong quarterly earnings as a support. Volatility remained low through the trading day.",
+    "url": "https://example.com/news/finance/2",
+    "image": "https://picsum.photos/seed/finance2/640/360",
+    "source": "Sample Wire (mock)",
+    "category": "finance",
+    "published_at": "2026-12-14T12:00:00Z"
+  },
+  {
+    "id": "e2b56d257139ee2e",
+    "title": "Digital payments hit a new monthly record",
+    "description": "UPI transaction volumes reached an all-time high last month.",
+    "content": "Digital payment volumes reached a new monthly record. Small merchants accounted for a growing share of transactions. Officials credited wider smartphone use and simple QR payments. Banks are investing in fraud detection as volumes rise. The trend is expected to continue during the festive season.",
+    "url": "https://example.com/news/finance/3",
+    "image": "https://picsum.photos/seed/finance3/640/360",
+    "source": "Sample Wire (mock)",
+    "category": "finance",
+    "published_at": "2026-12-14T09:00:00Z"
+  },
+  {
+    "id": "cc3151d8a394d397",
+    "title": "Startups see renewed investor interest in AI and fintech",
+    "description": "Funding rounds picked up in the last quarter after a slow year.",
+    "content": "Startup funding picked up in the last quarter. AI and fintech companies drew the largest share of investment. Investors said they are focusing on profitability and clear revenue. Early-stage rounds grew faster than late-stage deals. Founders expect a steadier funding environment next year.",
+    "url": "https://example.com/news/finance/4",
+    "image": "https://picsum.photos/seed/finance4/640/360",
+    "source": "Sample Wire (mock)",
+    "category": "finance",
+    "published_at": "2026-12-14T06:00:00Z"
+  },
+  {
+    "id": "f9ea21f3040dad43",
+    "title": "World leaders agree on new climate finance framework",
+    "description": "Countries reached a deal on funding for climate adaptation.",
+    "content": "Delegates from many countries agreed on a new climate finance framework. The deal focuses on helping vulnerable nations adapt to extreme weather. Developed countries pledged to increase contributions over the next decade. Environmental groups welcomed the agreement but called for faster action. Details on monitoring will be finalised next year.",
+    "url": "https://example.com/news/global/1",
+    "image": "https://picsum.photos/seed/global1/640/360",
+    "source": "Sample Wire (mock)",
+    "category": "global",
+    "published_at": "2026-12-14T03:00:00Z"
+  },
+  {
+    "id": "350c62a6ebd9908e",
+    "title": "Global shipping routes recover after months of disruption",
+    "description": "Container traffic is returning to normal levels on key routes.",
+    "content": "Major shipping routes are seeing traffic return to normal levels. Freight rates have fallen from their recent peaks. Retailers expect more predictable delivery times. Port operators added capacity to clear backlogs. Analysts warn that new disruptions could still affect supply chains.",
+    "url": "https://example.com/news/global/2",
+    "image": "https://picsum.photos/seed/global2/640/360",
+    "source": "Sample Wire (mock)",
+    "category": "global",
+    "published_at": "2026-12-14T00:00:00Z"
+  },
+  {
+    "id": "bdd4d663a2da6b50",
+    "title": "International space mission prepares for lunar launch",
+    "description": "Several agencies are collaborating on a crewed mission to orbit the Moon.",
+    "content": "An international team is preparing for a crewed mission around the Moon. Final systems tests are under way at the launch site. The mission will test life-support systems for longer journeys. Several space agencies contributed hardware and crew training. A launch window is expected early next year.",
+    "url": "https://example.com/news/global/3",
+    "image": "https://picsum.photos/seed/global3/640/360",
+    "source": "Sample Wire (mock)",
+    "category": "global",
+    "published_at": "2026-12-13T21:00:00Z"
+  },
+  {
+    "id": "7b94be6c0b967cad",
+    "title": "Health agencies step up monitoring of seasonal flu",
+    "description": "Surveillance is increasing as flu cases rise in several regions.",
+    "content": "Health agencies have increased monitoring as seasonal flu cases rise. Officials urged vulnerable groups to get vaccinated. Hospitals are preparing for higher admissions in the coming weeks. Experts say early vaccination reduces severe illness. Public awareness campaigns have been launched in several countries.",
+    "url": "https://example.com/news/global/4",
+    "image": "https://picsum.photos/seed/global4/640/360",
+    "source": "Sample Wire (mock)",
+    "category": "global",
+    "published_at": "2026-12-13T18:00:00Z"
+  },
+  {
+    "id": "f0832ce56ebf0e3b",
+    "title": "Cricket team clinches series with dominant final-day performance",
+    "description": "A strong bowling spell sealed the series win on the last day.",
+    "content": "The national cricket team won the series with a dominant final-day display. Fast bowlers took key wickets early in the session. The captain praised the team's discipline throughout the tour. The win lifts the side in the world rankings. The next series begins in two weeks.",
+    "url": "https://example.com/news/sports/1",
+    "image": "https://picsum.photos/seed/sports1/640/360",
+    "source": "Sample Wire (mock)",
+    "category": "sports",
+    "published_at": "2026-12-13T15:00:00Z"
+  },
+  {
+    "id": "f86bb5c4196867af",
+    "title": "Football club secures late winner to top the league table",
+    "description": "A stoppage-time goal moved the club to first place.",
+    "content": "A late goal in stoppage time gave the club a narrow win. The result moved them to the top of the league table. The manager credited the squad's fitness and determination. Their rivals dropped points in a draw on the same day. The title race is expected to stay close.",
+    "url": "https://example.com/news/sports/2",
+    "image": "https://picsum.photos/seed/sports2/640/360",
+    "source": "Sample Wire (mock)",
+    "category": "sports",
+    "published_at": "2026-12-13T12:00:00Z"
+  },
+  {
+    "id": "3d3a5391e36632bb",
+    "title": "Tennis star advances to the final after a five-set thriller",
+    "description": "The semi-final lasted more than four hours.",
+    "content": "The tennis star reached the final after a five-set semi-final. The match lasted more than four hours under the lights. Both players saved several break points in the deciding set. Fans gave a standing ovation at the end. The final will be played on Sunday.",
+    "url": "https://example.com/news/sports/3",
+    "image": "https://picsum.photos/seed/sports3/640/360",
+    "source": "Sample Wire (mock)",
+    "category": "sports",
+    "published_at": "2026-12-13T09:00:00Z"
+  },
+  {
+    "id": "ecf6f8ba134c5bbc",
+    "title": "Athletes prepare for the national games with new training centres",
+    "description": "Upgraded facilities opened ahead of the national championships.",
+    "content": "New training centres opened ahead of the national games. The facilities include modern tracks and recovery equipment. Coaches say better infrastructure will help young athletes. Several states sent larger squads than last year. The games begin next month.",
+    "url": "https://example.com/news/sports/4",
+    "image": "https://picsum.photos/seed/sports4/640/360",
+    "source": "Sample Wire (mock)",
+    "category": "sports",
+    "published_at": "2026-12-13T06:00:00Z"
+  }
+]
