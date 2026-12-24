@@ -28,7 +28,8 @@ export default function App() {
 
   function fetchBookmarks() {
     getBookmarks()
-      .then(setBookmarks)
+      // Keep anything the user starred while this request was still running.
+      .then((saved) => setBookmarks((prev) => [...prev.filter((p) => !saved.some((b) => b.id === p.id)), ...saved]))
       .catch((e) => setBookmarksError(e.message))
       .finally(() => setBookmarksLoading(false))
   }
@@ -45,16 +46,21 @@ export default function App() {
   const bookmarkIds = new Set(bookmarks.map((b) => b.id))
   const isBookmarked = (id) => bookmarkIds.has(id)
 
-  // Optimistic: update the UI first, then undo it if the server says no.
+  const withArticle = (article) => (prev) => [article, ...prev.filter((b) => b.id !== article.id)]
+  const withoutArticle = (article) => (prev) => prev.filter((b) => b.id !== article.id)
+
+  // Optimistic: update the UI first, then undo it if the server says no. The undo touches
+  // only this article, because others may have been starred while the request was running.
   async function toggleBookmark(article) {
-    const previous = bookmarks
     const removing = isBookmarked(article.id)
-    setBookmarks(removing ? previous.filter((b) => b.id !== article.id) : [article, ...previous])
+    const apply = removing ? withoutArticle(article) : withArticle(article)
+    const undo = removing ? withArticle(article) : withoutArticle(article)
+    setBookmarks(apply)
     try {
       if (removing) await removeBookmark(article.id)
       else await addBookmark(article)
     } catch (e) {
-      setBookmarks(previous)
+      setBookmarks(undo)
       throw e // the caller shows the error message
     }
   }
@@ -66,6 +72,12 @@ export default function App() {
 
   const search = (q) => changeView('search', q.trim())
   const closeModal = useCallback(() => setSelected(null), [])
+
+  // Going to another view (Back button, search, assistant) closes the open article.
+  useEffect(() => {
+    window.addEventListener('hashchange', closeModal)
+    return () => window.removeEventListener('hashchange', closeModal)
+  }, [closeModal])
 
   const cardProps = { onOpen: setSelected, isBookmarked, onToggleBookmark: toggleBookmark }
   const isCategory = CATEGORY_KEYS.includes(view.name)
@@ -169,7 +181,8 @@ function SearchBox({ initial, onSearch }) {
   useEffect(() => {
     function onKey(e) {
       const typing = ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)
-      if (e.key === '/' && !typing && !e.metaKey && !e.ctrlKey) {
+      const modalOpen = document.querySelector('dialog[open]')
+      if (e.key === '/' && !typing && !modalOpen && !e.metaKey && !e.ctrlKey) {
         e.preventDefault()
         inputRef.current?.focus()
       }

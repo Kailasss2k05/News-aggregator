@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { addHistory, askArticle, getRelated } from '../api'
 import { formatDate, timeAgo } from '../utils'
 
@@ -64,16 +64,20 @@ export default function ReadingModal({ article, isBookmarked, onToggleBookmark, 
     }
   }
 
-  // Esc closes; lock page scroll while open.
-  useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && onClose()
-    document.addEventListener('keydown', onKey)
-    document.body.style.overflow = 'hidden'
+  // showModal() makes the browser do the hard parts: the page behind can't be focused or
+  // clicked, Esc fires onCancel, and close() gives focus back to the card that opened it.
+  // (No autoFocus inside: it would move focus before the browser notes where it was.)
+  // useLayoutEffect, because its cleanup runs while the <dialog> is still in the page.
+  const dialogRef = useRef(null)
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current
+    dialog.showModal()
+    document.body.style.overflow = 'hidden' // lock page scroll while open
     return () => {
-      document.removeEventListener('keydown', onKey)
+      dialog.close()
       document.body.style.overflow = ''
     }
-  }, [onClose])
+  }, [])
 
   async function handleBookmark() {
     setBookmarkBusy(true)
@@ -105,9 +109,18 @@ export default function ReadingModal({ article, isBookmarked, onToggleBookmark, 
   const showContent = article.content && !repeatsDescription
 
   return (
-    <div className="overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-        <button className="modal-close" onClick={onClose} aria-label="Close" autoFocus>
+    <dialog
+      ref={dialogRef}
+      className="overlay"
+      aria-labelledby="modal-title"
+      onCancel={(e) => {
+        e.preventDefault() // let React remove the dialog instead of the browser hiding it
+        onClose()
+      }}
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div className="modal">
+        <button className="modal-close" onClick={onClose} aria-label="Close">
           ×
         </button>
 
@@ -207,6 +220,6 @@ export default function ReadingModal({ article, isBookmarked, onToggleBookmark, 
           )}
         </div>
       </div>
-    </div>
+    </dialog>
   )
 }

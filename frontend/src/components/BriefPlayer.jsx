@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { getBrief } from '../api'
 
@@ -10,7 +10,15 @@ export default function BriefPlayer({ category }) {
   const [error, setError] = useState(null)
 
   // Stop speaking when the tab changes (this component remounts) or unmounts.
-  useEffect(() => () => window.speechSynthesis?.cancel(), [])
+  // leftRef also stops a brief that is still being prepared at that moment.
+  const leftRef = useRef(false)
+  useEffect(() => {
+    leftRef.current = false
+    return () => {
+      leftRef.current = true
+      window.speechSynthesis?.cancel()
+    }
+  }, [])
 
   async function play() {
     if (!window.speechSynthesis) {
@@ -21,6 +29,7 @@ export default function BriefPlayer({ category }) {
     setError(null)
     try {
       const { script } = await getBrief(category)
+      if (leftRef.current) return
       setScript(script)
       const utterance = new SpeechSynthesisUtterance(script)
       utterance.rate = 1.05
