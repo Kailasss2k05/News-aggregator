@@ -1,8 +1,8 @@
 """Shared fixtures.
 
-Every test runs offline: no API keys, no Groq, and MongoDB treated as down
-(the local JSON store goes to a temp file). Tests that need Mongo swap in
-mongomock collections with the `mongo` fixture.
+Every test runs offline: no API keys, no Groq, and the local JSON file (in a temp
+folder) as storage. Tests that need Mongo swap in mongomock collections with the
+`mongo` fixture. The real circuit breaker in db.py runs in both cases.
 """
 import os
 
@@ -26,9 +26,12 @@ def offline(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "NEWSAPI_KEY", "")
     monkeypatch.setattr(config, "GNEWS_API_KEY", "")
     monkeypatch.setattr(summarizer, "groq_client", None)
-    monkeypatch.setattr(db, "available", lambda: False)  # Mongo "down" unless a test says otherwise
+    monkeypatch.setattr(db, "_enabled", False)  # local file, unless a test uses `mongo`
+    monkeypatch.setattr(db, "_is_open", False)
+    monkeypatch.setattr(aggregator, "GNEWS_INTERVAL", 0)
     aggregator._memory_cache.clear()
     aggregator._search_cache.clear()
+    aggregator._search_locks.clear()
     aggregator.ARTICLE_INDEX.clear()
     yield
 
@@ -41,7 +44,7 @@ def mongo(monkeypatch):
     monkeypatch.setattr(db, "users", database["users"])
     monkeypatch.setattr(db, "summaries", database["summaries"])
     monkeypatch.setattr(db, "articles_cache", database["articles_cache"])
-    monkeypatch.setattr(db, "available", lambda: True)
+    monkeypatch.setattr(db, "_enabled", True)
     return database
 
 

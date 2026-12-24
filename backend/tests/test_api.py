@@ -1,5 +1,5 @@
 
-from app.services import summarizer
+from app.services import aggregator, summarizer
 from tests.conftest import make_article
 
 
@@ -143,6 +143,13 @@ def test_assistant_intents(client):
     assert found["action"]["type"] == "search" and found["articles"]
     assert "no bookmarks" in ask(client, "summarize my bookmarks")["reply"]
     assert "I can help with" in ask(client, "hello there")["reply"]
+
+
+def test_small_talk_costs_no_api_calls(client, monkeypatch):
+    calls = []
+    monkeypatch.setattr(aggregator, "live_search", lambda q: calls.append(q) or [])
+    ask(client, "you are funny")
+    assert calls == []
 
 
 def test_assistant_history_today(client):

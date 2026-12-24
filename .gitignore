@@ -10,7 +10,6 @@ dist/
 .DS_Store
 .vscode/
 *.log
-# Local fallback store used when MongoDB is down
-backend/local_store.json
-backend/local_store.tmp
+# Local fallback store used without MongoDB
+backend/local_store.*
 .pytest_cache/

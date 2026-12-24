@@ -5,7 +5,7 @@ One document per anonymous user:
 Full article objects are stored (not just ids), so saved items still show
 after the 15-minute article cache has expired.
 
-Storage goes through app.store: MongoDB first, a local JSON file if Mongo is down.
+Storage goes through app.store. If the store fails, the answer is 503, never an empty list.
 """
 from datetime import datetime, timedelta, timezone
 

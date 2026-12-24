@@ -21,7 +21,15 @@ FRONTEND_ORIGINS = [
     if o.strip()
 ]
 
-# Where bookmarks/history/summaries go when MongoDB is unreachable.
+# Where bookmarks, history and summaries are kept. Decided once, at startup:
+#   auto  = MongoDB if it answers at startup, otherwise the local file
+#   mongo = always MongoDB (use this in production: an outage gives errors, never an empty list)
+#   file  = always the local file
+STORAGE = (os.getenv("STORAGE") or "auto").strip().lower()
+if STORAGE not in ("auto", "mongo", "file"):
+    raise ValueError("STORAGE must be auto, mongo or file")
+
+# The local file used when MongoDB isn't.
 LOCAL_STORE_FILE = os.getenv("LOCAL_STORE_FILE") or str(BACKEND_DIR / "local_store.json")
 
 # Set SIMULATE_LATENCY=0 to skip the 0.8 s "AI request" delay of the offline summariser.

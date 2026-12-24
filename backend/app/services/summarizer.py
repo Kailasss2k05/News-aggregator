@@ -1,6 +1,6 @@
 """Summarization Engine (R6): exactly 3 bullet points per article.
 
-1. Return a cached summary (Mongo, or the local file if Mongo is down).
+1. Return a cached summary (Mongo or the local file).
 2. Ask Groq (LLM) for JSON {"bullets": [3 strings]}.
 3. If there's no key, the call fails, or the output is bad -> simulated latency
    + extractive summary (top 3 sentences by word-frequency score).
