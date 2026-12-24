@@ -54,7 +54,7 @@ users:          { _id: "<user_id>", bookmarks: [Article], history: [{ article: A
 articles_cache: { _id: "<category>", articles: [Article], fetched_at: ISODate }
 summaries:      { _id: "<article_id>", bullets: [str, str, str], engine: "groq", created_at: ISODate }
 ```
-- Bookmark add: `$pull` any older copy by id, then `$push` with `$position: 0` (newest first, no duplicates); remove: `$pull: {bookmarks: {id: article_id}}`.
+- Bookmark add: one `$set` with an aggregation pipeline (MongoDB 4.2+): new list = [article] + every bookmark with another id. A single update is atomic, so a failure can't lose the old copy. Remove: `$pull: {bookmarks: {id: article_id}}`.
 - History add: `$push: {history: {$each: [entry], $slice: -50}}` (keep last 50), skip if the same article was added in the last minute.
 
 ## API contract
@@ -79,7 +79,7 @@ summaries:      { _id: "<article_id>", bullets: [str, str, str], engine: "groq",
 
 ## v1.1: storage, resilience and personalisation
 - **`app/db.py`** answers two questions. `enabled()`: do we use Mongo at all? Decided once at startup (`STORAGE=auto|mongo|file`). `call(operation)`: every Mongo operation goes through it. If no server is found (`ServerSelectionTimeoutError`, a 2 s wait), the circuit breaker opens: calls fail at once, and every 30 s a single call probes. Other errors don't open it, so one user's failed write can't affect others.
-- **`app/store.py`** reads/writes users and summaries, in Mongo or in a JSON file (`LOCAL_STORE_FILE`, atomic write under a lock, single process only). It never switches while running: a failure is `StoreError` → 503. A damaged file is renamed to `*.corrupt-<time>`, never overwritten.
+- **`app/store.py`** reads/writes users and summaries, in Mongo or in a JSON file (`LOCAL_STORE_FILE`, atomic write under a lock, single process only). It never switches while running: a failure is `StoreError` → 503. Every record is checked when the file is read. If any is bad, the original is copied to `*.corrupt-<time>` and the app continues with the good records.
 - **Aggregator threads:** `_pool_executor` builds categories, `_http_executor` calls providers. They must stay separate, because a task that waits for another task in its own pool can deadlock. A lock per category and per search query means identical requests share one provider call.
 - **Provider failures:** a fetch returns `None` when it failed and `[]` when there was nothing. Failures are cached for 2 min, results for 15 min (search: 10 min). GNews calls are spaced 1.1 s apart (the free plan allows 1 per second), so a cold start of all four categories takes about 4 s with a GNews key.
 - **Search:** our articles must contain every word; results from NewsAPI `/v2/everything` and GNews `/api/v4/search` are always kept, ranked below visible matches, with a keyword-based category guess.

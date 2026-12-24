@@ -24,7 +24,7 @@ A personalised news platform that aggregates articles from **NewsAPI** and **GNe
 | Works without MongoDB | If Mongo doesn't answer at startup, bookmarks, history and summaries are kept in a local JSON file. If Mongo fails later, the app says so (503) instead of showing empty lists, and a circuit breaker avoids a 2 s wait on every request |
 | Faster, sturdier feed | Providers fetched in parallel (GNews paced to its free limit of 1 request/second), one fetch per cold category (lock), the last real headlines kept when providers fail |
 | UI | Dark mode, skeleton loading, ☆ bookmark on every card (instant, rolls back on error), Share / copy link, Clear history, back-to-top, URL-based views (`#/sports`, `#/search?q=ai`) so the back button works |
-| Quality | 69 pytest tests (offline: providers, Groq and Mongo faked), including outage and concurrency tests, ruff + oxlint, GitHub Actions CI |
+| Quality | 78 pytest tests (offline: providers, Groq and Mongo faked), including outage and concurrency tests, ruff + oxlint, GitHub Actions CI |
 | Deployable | No hard-coded backend URL: Vite dev proxy locally, `VITE_API_URL` for a production build |
 
 ## Architecture
@@ -51,17 +51,17 @@ cd frontend
 npm install
 npm run dev                                         # http://localhost:5173 (proxies /api to :8000)
 ```
-MongoDB is reachable via `MONGODB_URI` (local `mongodb://localhost:27017` or a free MongoDB Atlas cluster). If it doesn't answer when the backend starts, **everything still works**: bookmarks, history and summaries go to `backend/local_store.json` until the next restart. That is fine for a demo. For a real deployment set `STORAGE=mongo`: the file is for a single server process, and its data is not copied into Mongo later.
+MongoDB is reachable via `MONGODB_URI` (local `mongodb://localhost:27017` or a free MongoDB Atlas cluster, version 4.2 or newer). If it doesn't answer when the backend starts, **everything still works**: bookmarks, history and summaries go to `backend/local_store.json` until the next restart. That is fine for a demo. For a real deployment set `STORAGE=mongo`: the file is for a single server process, and its data is not copied into Mongo later.
 
 ### Tests
 ```bash
 cd backend
 pip install -r requirements-dev.txt
-pytest -q          # 69 tests, no network, no Mongo needed
+pytest -q          # 78 tests, no network, no Mongo needed
 ruff check .
 cd ../frontend && npm run lint && npm run build
 ```
-CI runs the same on every push (`.github/workflows/ci.yml`).
+CI runs the same on every push (`.github/workflows/ci.yml`), plus the tests against a real MongoDB 7.
 
 ### Production build
 ```bash
