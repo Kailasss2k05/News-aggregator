@@ -12,7 +12,7 @@ import logging
 import re
 from datetime import datetime, timedelta, timezone
 
-from app import config, db
+from app import config, store
 from app.services import aggregator, summarizer
 from app.services.summarizer import STOPWORDS, article_text, words_of
 
@@ -233,11 +233,11 @@ def search_intent(topic: str) -> dict:
 
 
 def load_user(user_id: str) -> dict | None:
-    """User document, or None if Mongo is unreachable."""
+    """User document, or None if no store is usable."""
     try:
-        return db.users.find_one({"_id": user_id}) or {}
-    except Exception as e:
-        log.warning("Mongo read failed: %s", type(e).__name__)
+        return store.get_user(user_id)
+    except store.StoreError as e:
+        log.warning("User store read failed: %s", e)
         return None
 
 
