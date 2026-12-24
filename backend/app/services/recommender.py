@@ -6,11 +6,13 @@ description, stopwords removed). Rare words matter more than common ones
 
 For You:  profile = keywords of what the user read (history) and saved
           (bookmarks, counted double, since saving is a stronger signal).
-          Recent reads count more than old ones. Every unseen article is
-          scored by how much its keywords overlap the profile.
-Related:  the same overlap, measured between one article and every other.
+          Recent reads count more than old ones. Every unseen article gets
+          keyword match (0..1) + share of the user's reading in its category (0..1).
+Related:  articles that share keywords with this one. A shared word from another
+          category is often a coincidence, so there we ask for two.
 """
 import math
+import re
 from collections import Counter
 
 from app.services import aggregator
@@ -18,22 +20,42 @@ from app.services.summarizer import words_of
 
 BOOKMARK_WEIGHT = 2.0
 RECENCY_DECAY = 0.97  # each older history entry counts 3% less
-CATEGORY_WEIGHT = 2.0  # how much "reads a lot of Tech" counts next to keyword overlap
-MIN_RELATED = 0.15     # below this similarity an article isn't really "like this"
 
-# Words common in headlines that say nothing about the topic.
-GENERIC = {
-    "several", "many", "some", "use", "uses", "used", "make", "makes", "made", "take", "takes", "set", "sets",
-    "week", "weeks", "year", "years", "day", "days", "today", "yesterday", "first", "last", "next", "top",
-    "big", "back", "high", "low", "lower", "higher", "amid", "after", "ahead", "while", "within", "one", "two",
-    "three", "say", "report", "reports", "news", "update", "latest", "way", "ways", "time", "plan", "plans",
-}
+# Common English and news wording that says nothing about the topic
+# (added to the summariser's STOPWORDS, which words_of already removes).
+GENERIC = set(
+    "what who whom whose when where why how which while because though although until since during before "
+    "within without between among against through across around amid ahead behind under above below near off "
+    "out up down away back again once ever never always often still yet already now soon later today "
+    "yesterday tomorrow all any both each every few many much several some other another such own same too "
+    "very really only even everything everyone something someone anything nothing here us me my "
+    "be get gets getting got go goes going gone went come comes came make makes making made take takes "
+    "taking took give gives gave put see sees seen saw look looks know knows known think want wants need "
+    "needs use uses used using keep keeps let show shows find finds found tell tells told ask asks call "
+    "calls called say saying report reports reported reportedly according announce announces announced "
+    "reveal reveals revealed explain explains explained set sets "
+    "one two three four five first second third last next top best big biggest high higher low lower long "
+    "good great better least less day days week weeks month months year years time times hour hours "
+    "way ways thing things lot part plan plans people company companies official officials "
+    "read respond responded request comment "  # "did not respond to a request for comment"
+    "news story update updates latest live breaking exclusive opinion analysis watch video photos "
+    "don't doesn't didn't isn't aren't won't can't it's that's here's what's there's".split()
+)
+
+
+def headline(article: dict) -> str:
+    """Title without the publisher that NewsAPI appends ("... - The New York Times").
+    Otherwise every CNN story would look related to every other CNN story."""
+    title = article.get("title", "")
+    main, separator, last = title.rpartition(" - ")
+    return main if separator and len(last.split()) <= 5 else title
 
 
 def keywords(article: dict) -> set[str]:
-    text = f"{article.get('title', '')} {article.get('description', '')}"
+    text = f"{headline(article)} {article.get('description', '')}".replace("\u2019", "'")
+    words = (re.sub(r"'s$", "", w.strip("'")) for w in words_of(text))
     # Two-letter words are kept on purpose: "AI", "EV", "UK" carry a lot of meaning.
-    return {w for w in words_of(text) if len(w) >= 2 and not w.isdigit() and w not in GENERIC}
+    return {w for w in words if len(w) >= 2 and not w.isdigit() and w not in GENERIC}
 
 
 def idf_table(articles: list[dict]) -> dict[str, float]:
@@ -71,7 +93,7 @@ def _interleave_newest(pools: list[list[dict]]) -> list[dict]:
 
 
 def for_you(user: dict, page: int, page_size: int) -> dict:
-    pools = [aggregator.get_pool(c) for c in aggregator.CATEGORIES]
+    pools = aggregator.pools_by_category()
     candidates = [a for pool in pools for a in pool]
     words, categories, seen = build_profile(user)
 
@@ -81,13 +103,18 @@ def for_you(user: dict, page: int, page_size: int) -> dict:
     idf = idf_table(candidates)
     total_cat = sum(categories.values()) or 1
 
-    def score(a: dict) -> float:
+    def keyword_match(a: dict) -> float:
         kw = keywords(a)
-        overlap = sum(words[w] * idf.get(w, 1) for w in kw if w in words)
-        topic = categories.get(a["category"], 0) / total_cat  # 0..1 share of reading in this category
-        return overlap / math.sqrt(len(kw) or 1) + CATEGORY_WEIGHT * topic
+        return sum(words[w] * idf[w] for w in kw if w in words) / math.sqrt(len(kw) or 1)
 
-    unseen = {a["id"]: a for a in candidates if a["id"] not in seen}.values()
+    unseen = list({a["id"]: a for a in candidates if a["id"] not in seen}.values())
+    match = {a["id"]: keyword_match(a) for a in unseen}
+    # Scale to 0..1. Raw sums grow with every article read and would drown the category part.
+    best = max(match.values(), default=0) or 1
+
+    def score(a: dict) -> float:
+        return match[a["id"]] / best + categories[a["category"]] / total_cat
+
     ranked = sorted(unseen, key=lambda a: (score(a), a["published_at"]), reverse=True)
     return aggregator.paginate(ranked, page, page_size)
 
@@ -100,20 +127,21 @@ def related(article: dict, limit: int = 4) -> list[dict]:
         return []
     idf = idf_table(candidates + [article])
 
-    def similarity(a: dict) -> float:
+    scored = []
+    for a in candidates:
         kw = keywords(a)
-        shared = sum(idf.get(w, 1) for w in target & kw)
-        return shared / math.sqrt(len(kw) * len(target) or 1)
-
-    scored = [(similarity(a), a) for a in candidates]
-    scored = [s for s in scored if s[0] >= MIN_RELATED]
+        shared = target & kw
+        needed = 1 if a["category"] == article.get("category") else 2
+        if len(shared) >= needed:
+            similarity = sum(idf[w] for w in shared) / math.sqrt(len(kw) * len(target))
+            scored.append((similarity, a))
     scored.sort(key=lambda s: (s[0], s[1]["published_at"]), reverse=True)
 
     # Same story from two outlets would be near-identical: keep one per title.
-    seen_titles, out = set(), []
+    seen_titles, out = {headline(article).lower()}, []
     for _, a in scored:
-        title = a["title"].lower()
-        if title in seen_titles or title == article["title"].lower():
+        title = headline(a).lower()
+        if title in seen_titles:
             continue
         seen_titles.add(title)
         out.append(a)
