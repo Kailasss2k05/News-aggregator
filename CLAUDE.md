@@ -1,6 +1,6 @@
 # CLAUDE.md — News Aggregator (Quantiphi Vibe Coding Assessment)
 
-> **Status:** the 60-minute assessment is finished. v1.1 added a store layer with a JSON fallback, parallel fetching, live search, For You / related, dark mode and a pytest suite. The assessment-only rules below ("no tests", "no extras") no longer apply; keep the code simple and explainable, and add tests for new backend behaviour.
+> **Status:** the 60-minute assessment is finished. v1.1 added a store layer (Mongo or a local JSON file, chosen at startup), parallel fetching, live search, For You / related, dark mode and a pytest suite. The assessment-only rules below ("no tests", "no extras") no longer apply; keep the code simple and explainable, and add tests for new backend behaviour.
 
 ## Context
 - Time limit: **60 minutes total**. Build a working MVP that meets every requirement in `docs/REQUIREMENTS.md`.
@@ -30,7 +30,8 @@ news-aggregator/
 │   └── app/
 │       ├── main.py          # FastAPI app, CORS, router registration, /api/health
 │       ├── config.py        # reads .env
-│       ├── db.py            # Mongo client + collections + indexes
+│       ├── db.py            # Mongo client, collections, startup choice, circuit breaker
+│       ├── store.py         # bookmarks, history, summaries: Mongo or local JSON file
 │       ├── models.py        # Pydantic models (Article, ChatRequest, ...)
 │       ├── routers/
 │       │   ├── articles.py  # GET /api/articles, POST /api/articles/{id}/summarize
@@ -39,11 +40,14 @@ news-aggregator/
 │       ├── services/
 │       │   ├── aggregator.py  # fetch NewsAPI + GNews, normalise, dedupe, cache, paginate
 │       │   ├── summarizer.py  # Groq summary + extractive fallback
-│       │   └── assistant.py   # intent rules for the News Assistant
+│       │   ├── assistant.py   # intent rules for the News Assistant
+│       │   └── recommender.py # For You + More like this
 │       └── data/mock_articles.json
+│   └── tests/               # pytest: api, aggregator, storage, recommender (all offline)
 └── frontend/               # created with: npm create vite@latest frontend -- --template react
     └── src/
-        ├── api.js           # all fetch calls in one place (BASE = http://localhost:8000/api)
+        ├── api.js           # all fetch calls in one place (BASE = VITE_API_URL or /api)
+        ├── hooks.js         # view in the URL hash, light/dark theme
         ├── App.jsx          # tabs + view switching (Feed / Saved / History)
         ├── App.css
         └── components/
