@@ -14,7 +14,10 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+from pydantic import ValidationError
+
 from app import config, db
+from app.models import Article, Summary
 
 log = logging.getLogger(__name__)
 
@@ -45,42 +48,79 @@ def _file() -> Path:
     return Path(config.LOCAL_STORE_FILE)
 
 
-def _is_valid(data) -> bool:
-    if not isinstance(data, dict):
+def _good_article(article) -> bool:
+    try:
+        Article.model_validate(article)
+        return True
+    except ValidationError:
         return False
-    users, summaries = data.get("users"), data.get("summaries")
-    return isinstance(users, dict) and isinstance(summaries, dict) and all(
-        isinstance(u, dict) and isinstance(u.get("bookmarks"), list) and isinstance(u.get("history"), list)
-        for u in users.values()
-    )
+
+
+def _good_history_entry(entry) -> bool:
+    try:
+        has_time_zone = datetime.fromisoformat(entry["read_at"]).tzinfo is not None
+        return has_time_zone and _good_article(entry["article"])
+    except (KeyError, TypeError, ValueError):
+        return False
+
+
+def _good_summary(summary) -> bool:
+    try:
+        Summary.model_validate(summary)
+        return True
+    except ValidationError:
+        return False
+
+
+def _dict(value) -> dict:
+    return value if isinstance(value, dict) else {}
+
+
+def _list(value) -> list:
+    return value if isinstance(value, list) else []
+
+
+def _keep_good_records(data) -> dict:
+    """A copy of the file's data without anything the app couldn't read."""
+    data = _dict(data)
+    return {
+        "users": {
+            user_id: {
+                "bookmarks": [b for b in _list(_dict(user).get("bookmarks")) if _good_article(b)],
+                "history": [h for h in _list(_dict(user).get("history")) if _good_history_entry(h)],
+            }
+            for user_id, user in _dict(data.get("users")).items()
+        },
+        "summaries": {key: s for key, s in _dict(data.get("summaries")).items() if _good_summary(s)},
+    }
 
 
 def _load() -> dict:
     path = _file()
     try:
-        text = path.read_text(encoding="utf-8")
+        original = path.read_bytes()
     except FileNotFoundError:
         return {"users": {}, "summaries": {}}
-    except UnicodeDecodeError:
-        text = ""  # not a text file: handled as damaged below
     except OSError as e:  # e.g. no permission: the data may be fine, so don't start over
         raise StoreError(f"Could not read local store: {e}") from e
 
     try:
-        data = json.loads(text)
-    except ValueError:
+        data = json.loads(original)
+    except ValueError:  # not JSON, or not even text
         data = None
-    if _is_valid(data):
+    good = _keep_good_records(data)
+    if good == data:
         return data
 
-    # Damaged file: move it aside (never overwrite it) and start empty.
-    backup = path.with_name(f"{path.name}.corrupt-{int(time.time())}")
+    # Damaged: keep a copy of the original, then carry on with the records that are fine.
+    backup = path.with_name(f"{path.name}.corrupt-{time.time_ns()}")
     try:
-        path.replace(backup)
+        backup.write_bytes(original)
     except OSError as e:
-        raise StoreError(f"Local store is damaged and could not be moved: {e}") from e
-    log.error("Local store was damaged. Kept a copy at %s and started empty.", backup)
-    return {"users": {}, "summaries": {}}
+        raise StoreError(f"Local store is damaged and could not be backed up: {e}") from e
+    _save(good)
+    log.error("Local store was damaged. Original kept at %s; continuing with its valid records.", backup)
+    return good
 
 
 def _save(data: dict) -> None:
@@ -122,10 +162,17 @@ def get_user(user_id: str) -> dict:
 def add_bookmark(user_id: str, article: dict) -> None:
     """Insert at the front; any older copy of the same article is removed first."""
     if db.enabled():
-        def operation():
-            db.users.update_one({"_id": user_id}, {"$pull": {"bookmarks": {"id": article["id"]}}}, upsert=True)
-            db.users.update_one({"_id": user_id}, {"$push": {"bookmarks": {"$each": [article], "$position": 0}}})
-        _mongo(operation)
+        # One update, so it happens completely or not at all. ($pull then $push would lose the
+        # bookmark if the second one failed.) The [ ] makes it an aggregation pipeline, which can
+        # build the new list from the old one: [article] + every other bookmark.
+        # $literal: store the article as it is, even if its text starts with "$".
+        others = {"$filter": {
+            "input": {"$ifNull": ["$bookmarks", []]},
+            "as": "b",
+            "cond": {"$ne": ["$$b.id", {"$literal": article["id"]}]},
+        }}
+        replace = [{"$set": {"bookmarks": {"$concatArrays": [{"$literal": [article]}, others]}}}]
+        _mongo(lambda: db.users.update_one({"_id": user_id}, replace, upsert=True))
         return
 
     def change(user):

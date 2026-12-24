@@ -14,6 +14,7 @@ os.environ["GROQ_API_KEY"] = ""
 import mongomock  # noqa: E402
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
+from pymongo import MongoClient  # noqa: E402
 
 from app import config, db  # noqa: E402
 from app.main import app  # noqa: E402
@@ -38,9 +39,12 @@ def offline(tmp_path, monkeypatch):
 
 @pytest.fixture
 def mongo(monkeypatch):
-    """Replace the real collections with in-memory mongomock ones and mark Mongo up."""
-    client = mongomock.MongoClient(tz_aware=True)
-    database = client["test"]
+    """Use a test database and mark Mongo up. It is mongomock (in memory), or a real
+    server if TEST_MONGODB_URI is set, as in CI."""
+    uri = os.getenv("TEST_MONGODB_URI")
+    client = MongoClient(uri, tz_aware=True, serverSelectionTimeoutMS=5000) if uri else mongomock.MongoClient(tz_aware=True)
+    client.drop_database("news_aggregator_tests")
+    database = client["news_aggregator_tests"]
     monkeypatch.setattr(db, "users", database["users"])
     monkeypatch.setattr(db, "summaries", database["summaries"])
     monkeypatch.setattr(db, "articles_cache", database["articles_cache"])

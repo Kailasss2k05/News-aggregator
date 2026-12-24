@@ -1,4 +1,5 @@
 """What happens to saved data when MongoDB or the local file misbehaves."""
+import json
 import threading
 import time
 from pathlib import Path
@@ -109,6 +110,32 @@ def test_summaries_still_work_during_an_outage(client, mongo, monkeypatch):
     assert reply.status_code == 200 and len(reply.json()["bullets"]) == 3
 
 
+def test_failed_rebookmark_keeps_the_old_bookmark(client, mongo, monkeypatch):
+    """Regression: replacing took two updates; if the second failed, the bookmark was gone."""
+    article = make_article(1)
+    client.post(URL, json=article)
+    real = db.users.update_one
+
+    for failing_call in (1, 2):
+        calls = []
+
+        def drops_connection(*args, **kwargs):
+            calls.append(1)
+            if len(calls) == failing_call:
+                raise AutoReconnect("connection dropped")
+            return real(*args, **kwargs)
+
+        monkeypatch.setattr(db.users, "update_one", drops_connection)
+        client.post(URL, json=article)
+        assert ids(client.get(URL)) == [article["id"]]
+
+
+def test_article_text_is_stored_exactly(client, mongo):
+    article = make_article(1, title="$bookmarks", description="$$ROOT costs $5")
+    client.post(URL, json=article)
+    assert client.get(URL).json() == [article]
+
+
 # ---------- choosing the backend at startup ----------
 
 @pytest.mark.parametrize("setting, answers, expected", [
@@ -143,6 +170,40 @@ def test_damaged_file_is_kept_aside_not_overwritten(client, damaged):
     assert ids(client.get(URL)) == [make_article(1)["id"]]
     backups = list(path.parent.glob("*.corrupt-*"))
     assert [b.read_text() for b in backups] == [damaged]
+
+
+GOOD = {"article": make_article(1), "read_at": "2026-12-24T10:00:00+00:00"}
+
+
+@pytest.mark.parametrize("bad", [
+    {"article": make_article(2)},  # no read_at
+    {"article": make_article(2), "read_at": "yesterday"},
+    {"article": make_article(2), "read_at": "2026-12-24T10:00:00"},  # no time zone
+    {"article": {"id": "x"}, "read_at": GOOD["read_at"]},
+    {"read_at": GOOD["read_at"]},
+    None,
+])
+def test_bad_records_are_dropped_and_good_ones_kept(client, bad):
+    path = Path(config.LOCAL_STORE_FILE)
+    user = {"bookmarks": [{"id": "x"}, None, make_article(1)], "history": [GOOD, bad]}
+    summaries = {"ok": {"bullets": ["a", "b", "c"], "engine": "groq"}, "bad": {"engine": "groq"}, "none": None}
+    original = json.dumps({"users": {"u": user}, "summaries": summaries})
+    path.write_text(original)
+
+    assert ids(client.get(URL)) == [make_article(1)["id"]]
+    assert [h["article"]["id"] for h in client.get("/api/users/u/history").json()] == [make_article(1)["id"]]
+    assert client.post("/api/users/u/history", json=make_article(3)).status_code == 200
+    assert client.get("/api/users/u/for-you").status_code == 200
+    assert store.get_summary("ok") and store.get_summary("bad") is None
+    assert [b.read_text() for b in path.parent.glob("*.corrupt-*")] == [original]  # one backup, not one per request
+
+
+def test_healthy_file_is_left_alone(client):
+    client.post(URL, json=make_article(1))
+    client.post("/api/users/u/history", json=make_article(1))
+    store.save_summary("s", ["a", "b", "c"], "groq", None)
+    assert store.get_summary("s")
+    assert not list(Path(config.LOCAL_STORE_FILE).parent.glob("*.corrupt-*"))
 
 
 def test_unreadable_file_gives_503(client):
