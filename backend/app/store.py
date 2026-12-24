@@ -11,7 +11,7 @@ import json
 import logging
 import threading
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from pydantic import ValidationError
@@ -22,6 +22,7 @@ from app.models import Article, Summary
 log = logging.getLogger(__name__)
 
 HISTORY_LIMIT = 50
+DOUBLE_CLICK_WINDOW = timedelta(minutes=1)
 FILE_SUMMARY_LIMIT = 500  # the whole file is rewritten on each save, so keep it small
 
 
@@ -190,18 +191,38 @@ def remove_bookmark(user_id: str, article_id: str) -> None:
     _change_file_user(user_id, change)
 
 
-def add_history(user_id: str, article: dict, read_at: datetime) -> None:
-    """Append; only the newest HISTORY_LIMIT entries are kept."""
+def add_history(user_id: str, article: dict, read_at: datetime) -> bool:
+    """Append, keeping the newest HISTORY_LIMIT entries. False if the same article was
+    already added in the last minute (a double click).
+
+    The check and the append are one step, so two requests at the same moment can't both add it.
+    """
+    since = read_at - DOUBLE_CLICK_WINDOW
     if db.enabled():
+        just_added = {"$elemMatch": {"article.id": article["id"], "read_at": {"$gt": since}}}
         entry = {"article": article, "read_at": read_at}
-        push = {"$push": {"history": {"$each": [entry], "$slice": -HISTORY_LIMIT}}}
-        _mongo(lambda: db.users.update_one({"_id": user_id}, push, upsert=True))
-        return
+
+        def operation():
+            # Make sure the user exists, so "no match" below can only mean "just added".
+            db.users.update_one({"_id": user_id}, {"$setOnInsert": {"history": []}}, upsert=True)
+            return db.users.update_one(
+                {"_id": user_id, "history": {"$not": just_added}},
+                {"$push": {"history": {"$each": [entry], "$slice": -HISTORY_LIMIT}}},
+            )
+        return _mongo(operation).matched_count == 1
+
+    added = True
 
     def change(user):
+        nonlocal added
+        for entry in user["history"]:
+            if entry["article"]["id"] == article["id"] and datetime.fromisoformat(entry["read_at"]) > since:
+                added = False
+                return
         entry = {"article": article, "read_at": read_at.isoformat()}
         user["history"] = (user["history"] + [entry])[-HISTORY_LIMIT:]
     _change_file_user(user_id, change)
+    return added
 
 
 def clear_history(user_id: str) -> None:

@@ -55,7 +55,7 @@ articles_cache: { _id: "<category>", articles: [Article], fetched_at: ISODate }
 summaries:      { _id: "<article_id>", bullets: [str, str, str], engine: "groq", created_at: ISODate }
 ```
 - Bookmark add: one `$set` with an aggregation pipeline (MongoDB 4.2+): new list = [article] + every bookmark with another id. A single update is atomic, so a failure can't lose the old copy. Remove: `$pull: {bookmarks: {id: article_id}}`.
-- History add: `$push: {history: {$each: [entry], $slice: -50}}` (keep last 50), skip if the same article was added in the last minute.
+- History add: `$push` with `$slice: -50` (keep the last 50), filtered on "this article was not added in the last minute". Filter and push are one atomic update, so a double click can't save twice.
 
 ## API contract
 | Method | Path | Body / query | Response |

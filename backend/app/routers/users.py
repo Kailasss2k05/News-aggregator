@@ -7,7 +7,7 @@ after the 15-minute article cache has expired.
 
 Storage goes through app.store. If the store fails, the answer is 503, never an empty list.
 """
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, HTTPException, Path, Query
 
@@ -30,9 +30,9 @@ def load_user(user_id: str) -> dict:
         raise HTTPException(status_code=503, detail=STORE_DOWN)
 
 
-def run(op, *args) -> None:
+def run(op, *args):
     try:
-        op(*args)
+        return op(*args)
     except store.StoreError:
         raise HTTPException(status_code=503, detail=STORE_DOWN)
 
@@ -67,16 +67,8 @@ def list_history(user_id: str = UserId):
 
 @router.post("/{user_id}/history")
 def add_history(article: Article, user_id: str = UserId):
-    now = datetime.now(timezone.utc)
-    history = load_user(user_id)["history"]
-
-    # Ignore double clicks: skip if this article was added in the last minute.
-    for entry in history[-10:]:
-        if entry["article"]["id"] == article.id and now - entry["read_at"] < timedelta(minutes=1):
-            return {"ok": True, "skipped": True}
-
-    run(store.add_history, user_id, article.model_dump(), now)
-    return {"ok": True}
+    added = run(store.add_history, user_id, article.model_dump(), datetime.now(timezone.utc))
+    return {"ok": True} if added else {"ok": True, "skipped": True}
 
 
 @router.delete("/{user_id}/history")

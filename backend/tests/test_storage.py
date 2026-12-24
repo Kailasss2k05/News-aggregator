@@ -2,6 +2,7 @@
 import json
 import threading
 import time
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -136,6 +137,25 @@ def test_article_text_is_stored_exactly(client, mongo):
     assert client.get(URL).json() == [article]
 
 
+@pytest.mark.parametrize("backend", ["file", "mongo"])
+def test_simultaneous_reads_are_saved_once(request, backend):
+    """Regression: the double-click check used to run before, and separately from, the save."""
+    if backend == "mongo":
+        request.getfixturevalue("mongo")
+    now, results = datetime.now(timezone.utc), []
+    threads = [
+        threading.Thread(target=lambda: results.append(store.add_history("u", make_article(1), now))) for _ in range(8)
+    ]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    assert sorted(results) == [False] * 7 + [True]
+    assert len(store.get_user("u")["history"]) == 1
+
+    assert store.add_history("u", make_article(2), now)  # another article is fine
+    assert store.add_history("u", make_article(1), now + timedelta(minutes=2))  # and so is reading it again later
+    assert len(store.get_user("u")["history"]) == 3
+
+
 # ---------- choosing the backend at startup ----------
 
 @pytest.mark.parametrize("setting, answers, expected", [
@@ -216,7 +236,10 @@ def test_failed_write_gives_503(client):
     assert client.post(URL, json=make_article(1)).status_code == 503
 
 
-def test_file_history_is_capped(client):
+@pytest.mark.parametrize("backend", ["file", "mongo"])
+def test_history_is_capped(client, request, backend):
+    if backend == "mongo":
+        request.getfixturevalue("mongo")
     for i in range(store.HISTORY_LIMIT + 5):
         client.post("/api/users/u/history", json=make_article(i))
     history = client.get("/api/users/u/history").json()
