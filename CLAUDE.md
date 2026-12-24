@@ -1,5 +1,7 @@
 # CLAUDE.md — News Aggregator (Quantiphi Vibe Coding Assessment)
 
+> **Status:** the 60-minute assessment is finished. v1.1 added a store layer with a JSON fallback, parallel fetching, live search, For You / related, dark mode and a pytest suite. The assessment-only rules below ("no tests", "no extras") no longer apply; keep the code simple and explainable, and add tests for new backend behaviour.
+
 ## Context
 - Time limit: **60 minutes total**. Build a working MVP that meets every requirement in `docs/REQUIREMENTS.md`.
 - Priority order is fixed: R1–R6 (mandatory) → R7–R8 (extra chatbot features) → polish. No extras beyond these.
@@ -56,6 +58,7 @@ news-aggregator/
 - Backend: `cd backend && python -m venv venv && venv\Scripts\activate && pip install -r requirements.txt && uvicorn app.main:app --reload --port 8000`
 - Frontend: `cd frontend && npm install && npm run dev` (http://localhost:5173)
 - API docs: http://localhost:8000/docs
+- Tests: `cd backend && pip install -r requirements-dev.txt && pytest -q && ruff check .`; frontend: `npm run lint && npm run build`
 
 ## Rules for the AI assistant
 1. Read `docs/REQUIREMENTS.md` and `docs/ARCHITECTURE.md` before writing code. Follow the API contract exactly.

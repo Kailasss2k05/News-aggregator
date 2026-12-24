@@ -70,6 +70,18 @@ summaries:      { _id: "<article_id>", bullets: [str, str, str], engine: "groq" 
 | POST | `/api/users/{user_id}/history` | `Article` | `{ok: true}` |
 | POST | `/api/chat/article` | `{article, question}` | `{answer, engine}` |
 | POST | `/api/chat/assistant` | `{user_id, message}` | `{reply, action?: {type: "switch_tab" | "search", value}, articles?: [Article]}` |
+| POST | `/api/chat/brief` | `{category}` | `{script, engine}` |
+| GET | `/api/users/{user_id}/for-you` | `page`, `page_size` | `{articles, page, has_more}` (v1.1) |
+| POST | `/api/articles/{id}/related` | optional `{article}`, `limit=4` | `{articles: [Article]}` (v1.1) |
+| DELETE | `/api/users/{user_id}/history` | – | `{ok: true}` (v1.1) |
+
+`/api/health` also reports `storage: "mongo" | "local-file"`. User ids must match `^[A-Za-z0-9_-]{1,64}$`.
+
+## v1.1: storage, resilience and personalisation
+- **`app/store.py`** is the only module that reads/writes users and summaries. Each call tries Mongo; if Mongo is down it uses a JSON file (`LOCAL_STORE_FILE`), written atomically under a lock.
+- **Circuit breaker (`db.available()` / `db.mark_down()`):** after a Mongo error, Mongo is skipped for 30 s instead of waiting for the 2 s timeout each time.
+- **Aggregator:** NewsAPI and GNews are fetched in parallel (thread pool); a lock per category means only one request rebuilds a cold pool. If providers return nothing, a stale Mongo cache is used before mock data. Search adds NewsAPI `/v2/everything` and GNews `/api/v4/search` results (cached 10 min), with a keyword-based category guess.
+- **`services/recommender.py`:** keywords = title + description minus stopwords (2-letter words like "AI" kept). IDF weighting over the current pool. For You score = Σ profile weight × IDF over shared words / √(article keywords) + 2 × share of reading in that category; already-seen articles are excluded. Related = IDF-weighted overlap normalised by both lengths, threshold 0.15, one per title.
 
 ## Summarization flow (R6)
 1. Return cached summary from `summaries` if present.

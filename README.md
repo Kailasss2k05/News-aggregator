@@ -15,11 +15,25 @@ A personalised news platform that aggregates articles from **NewsAPI** and **GNe
 | R8 | Extra: News Assistant chatbot (natural-language commands) | ✅ |
 | ⭐ | Bonus: "▶ 60-second brief" – Groq writes a radio-style script of the top 5 stories, read aloud with the browser's Web Speech API (offline fallback: first summary line of each story) | ✅ |
 
+### v1.1 (after the assessment)
+| Area | What changed |
+|---|---|
+| ✦ For You | Personalised feed ranked from your history and bookmarks (IDF-weighted keyword overlap + category preference, no ML library) |
+| More like this | Related articles at the bottom of the reading modal |
+| Search | Header search bar (press `/`), searches every category **and** the NewsAPI / GNews search endpoints when keys are set |
+| Works without MongoDB | Bookmarks, history and summaries fall back to a local JSON file; a circuit breaker stops every request waiting 2 s for a dead Mongo |
+| Faster, sturdier feed | Providers fetched in parallel, one fetch per cold category (lock), stale cache served when providers fail |
+| UI | Dark mode, skeleton loading, ☆ bookmark on every card (instant, rolls back on error), Share / copy link, Clear history, back-to-top, URL-based views (`#/sports`, `#/search?q=ai`) so the back button works |
+| Quality | 31 pytest tests (offline: providers, Groq and Mongo faked), ruff + oxlint, GitHub Actions CI |
+| Deployable | No hard-coded backend URL: Vite dev proxy locally, `VITE_API_URL` for a production build |
+
 ## Architecture
 ```
-React (Vite) ──► FastAPI ──► NewsAPI / GNews (normalised, deduped, cached)
-                    ├──► Groq LLM (summaries, article Q&A) — extractive fallback
-                    └──► MongoDB (users, articles_cache, summaries)
+React (Vite) ──► FastAPI ──► NewsAPI / GNews (parallel, normalised, deduped, cached)
+                    ├──► Groq LLM (summaries, article Q&A, brief) — extractive fallback
+                    ├──► recommender (For You, More like this)
+                    └──► store ──► MongoDB (users, articles_cache, summaries)
+                                └─► local JSON file when Mongo is down
 ```
 Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · Requirements: [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)
 
@@ -35,9 +49,26 @@ uvicorn app.main:app --reload --port 8000          # API docs: http://localhost:
 # frontend
 cd frontend
 npm install
-npm run dev                                         # http://localhost:5173
+npm run dev                                         # http://localhost:5173 (proxies /api to :8000)
 ```
-MongoDB must be reachable via `MONGODB_URI` (local `mongodb://localhost:27017` or a free MongoDB Atlas cluster). Without it the feed, summaries and chat still work; only bookmarks/history are unavailable.
+MongoDB is reachable via `MONGODB_URI` (local `mongodb://localhost:27017` or a free MongoDB Atlas cluster). Without it **everything still works**: bookmarks, history and summaries go to `backend/local_store.json` instead (fine for a demo; use Mongo for real deployments, as data written to the file is not copied into Mongo later).
+
+### Tests
+```bash
+cd backend
+pip install -r requirements-dev.txt
+pytest -q          # 31 tests, no network, no Mongo needed
+ruff check .
+cd ../frontend && npm run lint && npm run build
+```
+CI runs the same on every push (`.github/workflows/ci.yml`).
+
+### Production build
+```bash
+cd frontend
+VITE_API_URL=https://your-backend.example.com/api npm run build   # static files in dist/
+```
+Set `FRONTEND_ORIGIN` on the backend to the site's origin (comma-separate several).
 
 ## Environment variables
 | Variable | Purpose | Without it |
@@ -46,6 +77,10 @@ MongoDB must be reachable via `MONGODB_URI` (local `mongodb://localhost:27017` o
 | `NEWSAPI_KEY` | NewsAPI source | Source skipped |
 | `GNEWS_API_KEY` | GNews source | Source skipped |
 | `GROQ_API_KEY` | LLM summaries and chat (model `qwen/qwen3.8-27b`, set via `GROQ_MODEL`) | Extractive (simulated) summariser, sentence-match Q&A, rule-only assistant |
+| `FRONTEND_ORIGIN` | Allowed CORS origins, comma-separated | Defaults to `http://localhost:5173,http://127.0.0.1:5173` |
+| `LOCAL_STORE_FILE` | Path of the fallback store | `backend/local_store.json` |
+| `SIMULATE_LATENCY` | `0` skips the 0.8 s delay of the offline summariser | Delay on |
+| `VITE_API_URL` (frontend) | Backend URL for a production build | `/api` (Vite proxy) |
 
 With no news keys the app uses `backend/app/data/mock_articles.json`, so it always runs.
 
@@ -57,6 +92,10 @@ With no news keys the app uses `backend/app/data/mock_articles.json`, so it alwa
 - **Two-layer cache:** in-memory in front of Mongo, so infinite scroll never waits on the database.
 - **News Assistant = rules first, LLM second:** clear commands ("show me sports news") are matched instantly by keyword rules; free-form or misspelt messages go to Groq for intent classification; offline it falls back to a strict keyword search or help.
 - **Summaries always have exactly 3 bullets:** the LLM output is validated; the extractive fallback scores sentences by word frequency and pads from title/source if the free-tier text is too short.
+- **Circuit breaker for Mongo:** one failed call marks Mongo down for 30 s, so `/api/health` dropped from 2.2 s to ~1 ms and summaries from 3.3 s to 0.8 s when Mongo is unavailable.
+- **Store layer:** routers never talk to Mongo directly; `app/store.py` picks Mongo or the JSON file, so the fallback lives in one place.
+- **Fallback order for the feed:** memory → fresh Mongo cache → live providers (in parallel, one fetch per category at a time) → stale Mongo cache → mock data. Mock timestamps are shifted so the demo feed looks current.
+- **Recommendations without ML:** each article is a bag of title/description keywords; rare words weigh more (IDF). For You = overlap with what you read (recent reads count more, bookmarks double) plus your category mix. With no history it shows the newest stories from every category.
 
 ## How I used AI
 - Planned requirements, architecture and API contract first (see `docs/`), then used Claude Code to implement one task at a time.
@@ -68,6 +107,10 @@ With no news keys the app uses `backend/app/data/mock_articles.json`, so it alwa
   - the assistant showed help for misspelt questions → added LLM intent classification with an offline fallback.
 - Tested error paths with no API keys and MongoDB down at the same time: no crashes, friendly messages everywhere.
 
+- **v1.1:** after the assessment, I used Claude to review the whole project and implement the improvements listed above, then checked each one with the test suite and a browser walkthrough.
+
 ## Limitations and next steps
 - Free news APIs truncate article content; the modal links to the full article.
-- Next: user accounts, personalised "For You" ranking from history, deployment on Cloud Run with MongoDB Atlas.
+- The anonymous UUID is per browser; there are no accounts, so bookmarks don't follow you across devices.
+- Data saved to the local fallback file while Mongo is down is not synced back into Mongo.
+- Next: user accounts, Docker / Cloud Run deployment with MongoDB Atlas, streaming LLM answers.
