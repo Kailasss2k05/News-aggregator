@@ -1,11 +1,6 @@
 // R2: sticky horizontal tab bar. The topic keys match the backend categories;
-// 'saved' and 'history' are the user's own views.
-const TOPICS = [
-  { key: 'tech', label: 'Tech' },
-  { key: 'finance', label: 'Finance' },
-  { key: 'global', label: 'Global' },
-  { key: 'sports', label: 'Sports' },
-]
+// 'foryou', 'saved' and 'history' are the user's own views.
+import { TOPICS } from '../utils'
 
 export default function CategoryTabs({ active, onChange, savedCount, children }) {
   const tab = (key, label) => (
@@ -21,6 +16,7 @@ export default function CategoryTabs({ active, onChange, savedCount, children })
 
   return (
     <nav className="tabs" aria-label="Categories">
+      {tab('foryou', '✦ For You')}
       {TOPICS.map((t) => tab(t.key, t.label))}
       <span className="tab-divider" />
       {tab('saved', savedCount ? `Saved (${savedCount})` : 'Saved')}

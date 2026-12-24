@@ -12,15 +12,64 @@
   --accent: #1f4fd1;
   --accent-soft: #e8eefc;
   --danger: #b42318;
+  --danger-soft: #fdecea;
+  --on-text: #ffffff; /* text drawn on a --text-coloured background */
+  --on-accent: #ffffff; /* text drawn on an --accent background */
+  --bar-bg: rgba(246, 245, 242, 0.92);
+  --thumb-bg: #eceae5;
+  --thumb-fg: #b9b6ae;
+  --close-bg: rgba(255, 255, 255, 0.92);
+  --lead: #3a3a3d;
+  --bubble: #f0efeb;
+  --shadow: rgba(0, 0, 0, 0.07);
   --radius: 12px;
+  color-scheme: light;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--text);
   background: var(--bg);
   line-height: 1.5;
 }
 
+/* Dark theme: follows the OS unless the user picked one with the toggle. */
+:root[data-theme='dark'] {
+  --bg: #121214;
+  --surface: #1c1c1f;
+  --text: #ececee;
+  --muted: #9a9aa2;
+  --border: #2e2e33;
+  --accent: #7ea2ff;
+  --accent-soft: #1f2a48;
+  --danger: #ff8a7a;
+  --danger-soft: #3a1f1c;
+  --on-text: #121214;
+  --on-accent: #0d1530;
+  --bar-bg: rgba(18, 18, 20, 0.9);
+  --thumb-bg: #26262a;
+  --thumb-fg: #55555c;
+  --close-bg: rgba(28, 28, 31, 0.92);
+  --lead: #c9c9ce;
+  --bubble: #26262a;
+  --shadow: rgba(0, 0, 0, 0.4);
+  color-scheme: dark;
+}
+
 body {
   margin: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 button {
@@ -55,7 +104,7 @@ button {
   gap: 8px;
   overflow-x: auto;
   padding: 12px max(20px, calc((100% - 1160px) / 2));
-  background: rgba(246, 245, 242, 0.92);
+  background: var(--bar-bg);
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--border);
 }
@@ -78,7 +127,7 @@ button {
 .tab-active {
   background: var(--text);
   border-color: var(--text);
-  color: #fff;
+  color: var(--on-text);
 }
 
 /* ---------- feed grid ---------- */
@@ -108,14 +157,14 @@ button {
 
 .card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.07);
+  box-shadow: 0 8px 24px var(--shadow);
 }
 
 .card-thumb {
   width: 100%;
   aspect-ratio: 16 / 9;
   object-fit: cover;
-  background: #eceae5;
+  background: var(--thumb-bg);
 }
 
 .card-thumb-empty {
@@ -123,7 +172,7 @@ button {
   place-items: center;
   font-size: 2.5rem;
   font-weight: 700;
-  color: #b9b6ae;
+  color: var(--thumb-fg);
 }
 
 .card-body {
@@ -216,6 +265,14 @@ button {
 .overlay {
   position: fixed;
   inset: 0;
+  /* undo the browser's default <dialog> box */
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: none;
+  color: var(--text);
   z-index: 100;
   display: flex;
   justify-content: center;
@@ -243,7 +300,7 @@ button {
   height: 36px;
   border: none;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.92);
+  background: var(--close-bg);
   font-size: 1.5rem;
   line-height: 1;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
@@ -270,7 +327,7 @@ button {
 .modal-lead {
   margin: 0 0 12px;
   font-size: 1.1rem;
-  color: #3a3a3d;
+  color: var(--lead);
 }
 
 .modal-text {
@@ -467,7 +524,7 @@ button {
 .chat-user {
   margin-left: auto;
   background: var(--text);
-  color: #fff;
+  color: var(--on-text);
   border-bottom-right-radius: 4px;
 }
 
@@ -476,7 +533,7 @@ button {
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
-  background: #f0efeb;
+  background: var(--bubble);
   border-bottom-left-radius: 4px;
 }
 
@@ -487,7 +544,7 @@ button {
 }
 
 .chat-error {
-  background: #fdecea;
+  background: var(--danger-soft);
   color: var(--danger);
 }
 
@@ -539,7 +596,7 @@ button {
   border: none;
   border-radius: 50%;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   font-size: 1.6rem;
   box-shadow: 0 8px 24px rgba(31, 79, 209, 0.35);
   transition: transform 0.15s;
@@ -571,13 +628,13 @@ button {
   justify-content: space-between;
   padding: 12px 16px;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .assistant-close {
   border: none;
   background: transparent;
-  color: #fff;
+  color: var(--on-accent);
   font-size: 1.5rem;
   line-height: 1;
 }
@@ -679,4 +736,248 @@ button {
 .brief-controls {
   display: flex;
   gap: 8px;
+}
+
+/* =====================================================================
+   v1.1 additions: header tools, search, For You, skeletons, related,
+   quick bookmark, back-to-top, dark-mode fixes
+   ===================================================================== */
+
+/* ---------- header with search + theme toggle ---------- */
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.header-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 380px;
+}
+
+.search {
+  flex: 1;
+  min-width: 0;
+}
+
+.search input {
+  width: 100%;
+  padding: 9px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.95rem;
+}
+
+.search input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.icon-btn:hover:not(:disabled) {
+  border-color: var(--text);
+  color: var(--text);
+}
+
+.icon-btn-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.theme-toggle {
+  width: 38px;
+  height: 38px;
+}
+
+/* ---------- view headers (search results, For You, History) ---------- */
+.view-header {
+  margin: 0 0 16px;
+  font-size: 1.15rem;
+}
+
+.view-hint {
+  font-size: 0.92rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.history-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 760px;
+  margin: 0 auto 16px;
+  font-size: 0.92rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+/* ---------- cards ---------- */
+.card-title-btn {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.card-footer .icon-btn {
+  margin-left: auto;
+}
+
+.category-tag {
+  margin-right: auto;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* ---------- skeleton loading ---------- */
+.card-skeleton {
+  cursor: default;
+}
+
+.card-skeleton:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+.skeleton {
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--thumb-bg) 25%, var(--border) 50%, var(--thumb-bg) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.3s ease-in-out infinite;
+}
+
+.card-thumb.skeleton {
+  border-radius: 0;
+}
+
+.skeleton-line {
+  height: 12px;
+  margin-top: 10px;
+}
+
+.skeleton-title {
+  height: 18px;
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* ---------- reading modal: related + dark-mode fixes ---------- */
+.modal-close {
+  color: var(--text);
+}
+
+/* Keep the date clear of the close button when there's no image above it. */
+.modal-body > .card-meta {
+  padding-right: 44px;
+}
+
+.related {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.related h3 {
+  margin: 0 0 10px;
+  font-size: 1rem;
+}
+
+.related ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.related button {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 10px 0;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  background: none;
+  color: var(--text);
+  text-align: left;
+}
+
+.related li:last-child button {
+  border-bottom: none;
+}
+
+.related button:hover .related-title {
+  color: var(--accent);
+}
+
+.related-title {
+  font-weight: 600;
+}
+
+.related-meta {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.chat-input input {
+  background: var(--surface);
+  color: var(--text);
+}
+
+/* ---------- back to top ---------- */
+.back-to-top {
+  position: fixed;
+  left: 24px;
+  bottom: 24px;
+  z-index: 50;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 1.2rem;
+  box-shadow: 0 8px 24px var(--shadow);
+}
+
+@media (max-width: 600px) {
+  .header-tools {
+    flex-basis: 100%;
+  }
+  .back-to-top {
+    left: 16px;
+    bottom: 16px;
+  }
 }

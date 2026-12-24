@@ -15,8 +15,9 @@ const GREETING = {
 }
 
 // R8: floating chatbot. Commands are understood by intent rules on the backend.
-// onSwitchTab changes the feed category; onOpen opens an article in reading mode.
-export default function NewsAssistant({ onSwitchTab, onOpen }) {
+// onSwitchTab changes the feed category; onOpen opens an article in reading mode;
+// onSearch shows every result for a query in the main feed.
+export default function NewsAssistant({ onSwitchTab, onOpen, onSearch }) {
   const [open, setOpen] = useState(false)
   const [messages, setMessages] = useState([GREETING])
   const [input, setInput] = useState('')
@@ -36,7 +37,8 @@ export default function NewsAssistant({ onSwitchTab, onOpen }) {
     setBusy(true)
     try {
       const res = await askAssistant(message)
-      setMessages((prev) => [...prev, { role: 'bot', text: res.reply, articles: res.articles }])
+      const searchQuery = res.action?.type === 'search' && res.articles?.length ? res.action.value : null
+      setMessages((prev) => [...prev, { role: 'bot', text: res.reply, articles: res.articles, searchQuery }])
       if (res.action?.type === 'switch_tab') onSwitchTab(res.action.value)
     } catch (e) {
       setMessages((prev) => [...prev, { role: 'bot', text: e.message, error: true }])
@@ -88,6 +90,12 @@ export default function NewsAssistant({ onSwitchTab, onOpen }) {
                   </li>
                 ))}
               </ul>
+            )}
+
+            {m.searchQuery && (
+              <button className="chip" onClick={() => onSearch(m.searchQuery)}>
+                See all results in the feed →
+              </button>
             )}
           </div>
         ))}

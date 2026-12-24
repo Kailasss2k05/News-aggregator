@@ -12,7 +12,7 @@ import logging
 import re
 from datetime import datetime, timedelta, timezone
 
-from app import config, db
+from app import config, store
 from app.services import aggregator, summarizer
 from app.services.summarizer import STOPWORDS, article_text, words_of
 
@@ -197,9 +197,10 @@ def llm_intent(message: str) -> tuple[str, str] | None:
 
 def offline_guess(message: str) -> tuple[str, str]:
     """Without an LLM: if articles match ALL of the message's keywords, treat it as a search.
-    (Strict on purpose: matching any single word gives junk results for chit-chat.)"""
+    (Strict on purpose: matching any single word gives junk results for chit-chat.
+    live=False: don't spend API quota just to find out what a message means.)"""
     keywords = [w for w in re.findall(r"[A-Za-z0-9']+", message) if w.lower() not in FILLER and len(w) > 1]
-    if keywords and aggregator.search(" ".join(keywords)):
+    if keywords and aggregator.search(" ".join(keywords), live=False):
         return "search", " ".join(keywords)
     return "help", ""
 
@@ -222,7 +223,7 @@ def search_intent(topic: str) -> dict:
         }
 
     # Nothing matches every keyword: show the closest matches instead.
-    closest = aggregator.search(query, match_all=False)[:6] if len(keywords) > 1 else []
+    closest = aggregator.search(query, match_all=False, live=False)[:6] if len(keywords) > 1 else []
     if closest:
         return {
             "reply": f'Nothing matches all of "{query}" right now. Here are the closest matches:',
@@ -233,11 +234,11 @@ def search_intent(topic: str) -> dict:
 
 
 def load_user(user_id: str) -> dict | None:
-    """User document, or None if Mongo is unreachable."""
+    """User document, or None if no store is usable."""
     try:
-        return db.users.find_one({"_id": user_id}) or {}
-    except Exception as e:
-        log.warning("Mongo read failed: %s", type(e).__name__)
+        return store.get_user(user_id)
+    except store.StoreError as e:
+        log.warning("User store read failed: %s", e)
         return None
 
 

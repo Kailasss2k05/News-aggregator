@@ -35,6 +35,10 @@ class SummarizeRequest(BaseModel):
     article: Optional[Article] = None  # sent by the frontend in case the server has no copy
 
 
+class RelatedReply(BaseModel):
+    articles: List[Article]
+
+
 class Summary(BaseModel):
     bullets: List[str]   # always exactly 3
     engine: str          # "groq" | "extractive"
@@ -60,6 +64,15 @@ class AssistantRequest(BaseModel):
 class AssistantAction(BaseModel):
     type: str            # "switch_tab" | "search"
     value: str
+
+
+class BriefRequest(BaseModel):
+    category: str = "tech"
+
+
+class BriefReply(BaseModel):
+    script: str
+    engine: str          # "groq" | "extractive"
 
 
 class AssistantReply(BaseModel):

@@ -1,6 +1,6 @@
 """Summarization Engine (R6): exactly 3 bullet points per article.
 
-1. Return a cached summary from Mongo if we have one.
+1. Return a cached summary (Mongo or the local file).
 2. Ask Groq (LLM) for JSON {"bullets": [3 strings]}.
 3. If there's no key, the call fails, or the output is bad -> simulated latency
    + extractive summary (top 3 sentences by word-frequency score).
@@ -14,7 +14,7 @@ from datetime import datetime, timezone
 
 from groq import Groq
 
-from app import config, db
+from app import config, store
 
 log = logging.getLogger(__name__)
 
@@ -133,31 +133,20 @@ def summarize(article: dict, simulate_latency: bool = True) -> dict:
     """simulate_latency=False is used by the bookmark digest, which summarises several at once."""
     article_id = article["id"]
 
-    try:
-        cached = db.summaries.find_one({"_id": article_id})
-        if cached:
-            return {"bullets": cached["bullets"], "engine": cached["engine"]}
-    except Exception as e:
-        log.warning("Summary cache read failed: %s", type(e).__name__)
+    cached = store.get_summary(article_id)
+    if cached:
+        return cached
 
     bullets = groq_summary(article)
     engine = "groq"
     if bullets is None:
-        if simulate_latency:
+        if simulate_latency and config.SIMULATE_LATENCY:
             time.sleep(0.8)  # simulated "AI request" latency so the UI behaves the same
         bullets = extractive_summary(article)
         engine = "extractive"
     else:
         # Only cache LLM results: the extractive one is instant to recompute,
         # and this way adding a Groq key later upgrades old summaries.
-        try:
-            db.summaries.replace_one(
-                {"_id": article_id},
-                {"_id": article_id, "bullets": bullets, "engine": engine,
-                 "created_at": datetime.now(timezone.utc)},
-                upsert=True,
-            )
-        except Exception as e:
-            log.warning("Summary cache write failed: %s", type(e).__name__)
+        store.save_summary(article_id, bullets, engine, datetime.now(timezone.utc))
 
     return {"bullets": bullets, "engine": engine}

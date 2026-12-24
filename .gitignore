@@ -10,3 +10,6 @@ dist/
 .DS_Store
 .vscode/
 *.log
+# Local fallback store used without MongoDB
+backend/local_store.*
+.pytest_cache/
