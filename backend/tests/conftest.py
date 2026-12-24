@@ -1,0 +1,66 @@
+"""Shared fixtures.
+
+Every test runs offline: no API keys, no Groq, and MongoDB treated as down
+(the local JSON store goes to a temp file). Tests that need Mongo swap in
+mongomock collections with the `mongo` fixture.
+"""
+import os
+
+os.environ["SIMULATE_LATENCY"] = "0"
+os.environ["NEWSAPI_KEY"] = ""
+os.environ["GNEWS_API_KEY"] = ""
+os.environ["GROQ_API_KEY"] = ""
+
+import mongomock  # noqa: E402
+import pytest  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+
+from app import config, db  # noqa: E402
+from app.main import app  # noqa: E402
+from app.services import aggregator, summarizer  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def offline(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "LOCAL_STORE_FILE", str(tmp_path / "store.json"))
+    monkeypatch.setattr(config, "NEWSAPI_KEY", "")
+    monkeypatch.setattr(config, "GNEWS_API_KEY", "")
+    monkeypatch.setattr(summarizer, "groq_client", None)
+    monkeypatch.setattr(db, "available", lambda: False)  # Mongo "down" unless a test says otherwise
+    aggregator._memory_cache.clear()
+    aggregator._search_cache.clear()
+    aggregator.ARTICLE_INDEX.clear()
+    yield
+
+
+@pytest.fixture
+def mongo(monkeypatch):
+    """Replace the real collections with in-memory mongomock ones and mark Mongo up."""
+    client = mongomock.MongoClient(tz_aware=True)
+    database = client["test"]
+    monkeypatch.setattr(db, "users", database["users"])
+    monkeypatch.setattr(db, "summaries", database["summaries"])
+    monkeypatch.setattr(db, "articles_cache", database["articles_cache"])
+    monkeypatch.setattr(db, "available", lambda: True)
+    return database
+
+
+@pytest.fixture
+def client():
+    return TestClient(app)
+
+
+def make_article(i=1, category="tech", title=None, **extra):
+    article = {
+        "id": f"id{i:014d}",
+        "title": title or f"Article number {i} about chips",
+        "description": f"Description of article {i}.",
+        "content": "",
+        "url": f"https://example.com/{i}",
+        "image": None,
+        "source": "Test Wire",
+        "category": category,
+        "published_at": f"2026-12-{10 + i % 15:02d}T10:00:00Z",
+    }
+    article.update(extra)
+    return article
