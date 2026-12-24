@@ -1,4 +1,12 @@
-// Small display helpers shared by several components.
+// Small display helpers and constants shared by several components.
+
+// News categories, in tab order. Keys match the backend.
+export const TOPICS = [
+  { key: 'tech', label: 'Tech' },
+  { key: 'finance', label: 'Finance' },
+  { key: 'global', label: 'Global' },
+  { key: 'sports', label: 'Sports' },
+]
 
 // "5m ago", "3h ago", "2d ago"
 export function timeAgo(iso) {

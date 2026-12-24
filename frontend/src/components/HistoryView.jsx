@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getHistory } from '../api'
+import { clearHistory, getHistory } from '../api'
 import { timeAgo } from '../utils'
 
 // R5: reading history, newest first. Fetched fresh each time the tab is opened.
@@ -24,6 +24,21 @@ export default function HistoryView({ onOpen }) {
   // Fetch on mount (loading already starts as true).
   useEffect(fetchHistory, [])
 
+  const [clearing, setClearing] = useState(false)
+
+  async function handleClear() {
+    if (!window.confirm('Clear your whole reading history? This cannot be undone.')) return
+    setClearing(true)
+    try {
+      await clearHistory()
+      setEntries([])
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setClearing(false)
+    }
+  }
+
   if (loading) {
     return (
       <div className="status">
@@ -43,6 +58,15 @@ export default function HistoryView({ onOpen }) {
   }
 
   return (
+    <>
+    <div className="view-header history-header">
+      <span>
+        {entries.length} {entries.length === 1 ? 'article' : 'articles'} read
+      </span>
+      <button className="btn btn-small" onClick={handleClear} disabled={clearing}>
+        {clearing ? 'Clearing…' : 'Clear history'}
+      </button>
+    </div>
     <ul className="history-list">
       {entries.map(({ article, read_at }) => (
         <li key={`${article.id}-${read_at}`}>
@@ -55,5 +79,6 @@ export default function HistoryView({ onOpen }) {
         </li>
       ))}
     </ul>
+    </>
   )
 }

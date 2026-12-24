@@ -4,7 +4,17 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Top stories from NewsAPI and GNews in one calm, ad-free feed with AI summaries." />
+    <meta name="theme-color" content="#f6f5f2" />
     <title>News Aggregator</title>
+    <script>
+      // Set the theme before React loads, so a dark-mode user never sees a white flash.
+      try {
+        const saved = localStorage.getItem('theme')
+        const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+      } catch {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

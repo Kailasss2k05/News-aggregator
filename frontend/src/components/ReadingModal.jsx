@@ -1,10 +1,44 @@
 import { useEffect, useState } from 'react'
-import { addHistory, askArticle } from '../api'
+import { addHistory, askArticle, getRelated } from '../api'
 import { formatDate, timeAgo } from '../utils'
 
 // R3: distraction-free reading view with Bookmark (toggle) and Add to History.
 // R7: "Ask about this article" chat, answered only from the article text.
-export default function ReadingModal({ article, isBookmarked, onToggleBookmark, onClose }) {
+// Extra: copy/share link and "More like this" (onOpen switches to another article).
+export default function ReadingModal({ article, isBookmarked, onToggleBookmark, onClose, onOpen }) {
+  const [related, setRelated] = useState(null) // null = loading, [] = none
+  const [copied, setCopied] = useState(false)
+
+  // App gives the modal key={article.id}, so this runs once per article.
+  useEffect(() => {
+    let cancelled = false
+    getRelated(article)
+      .then((res) => !cancelled && setRelated(res.articles))
+      .catch(() => !cancelled && setRelated([])) // optional section: hide it on error
+    return () => {
+      cancelled = true
+    }
+  }, [article])
+
+  async function handleShare() {
+    // Native share sheet on phones; clipboard elsewhere.
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: article.title, url: article.url })
+        return
+      } catch (e) {
+        if (e.name === 'AbortError') return // user closed the share sheet
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(article.url)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      setError('Could not copy the link.')
+    }
+  }
+
   const [bookmarkBusy, setBookmarkBusy] = useState(false)
   const [historyState, setHistoryState] = useState('idle') // idle | saving | added
   const [error, setError] = useState(null)
@@ -109,6 +143,9 @@ export default function ReadingModal({ article, isBookmarked, onToggleBookmark, 
             <button className="btn" onClick={handleHistory} disabled={historyState !== 'idle'}>
               {historyState === 'added' ? '✓ Added to History' : historyState === 'saving' ? 'Adding…' : 'Add to History'}
             </button>
+            <button className="btn" onClick={handleShare}>
+              {copied ? '✓ Link copied' : '↗ Share'}
+            </button>
           </div>
 
           {error && <p className="modal-error">{error}</p>}
@@ -143,6 +180,31 @@ export default function ReadingModal({ article, isBookmarked, onToggleBookmark, 
               </button>
             </form>
           </section>
+
+          {related === null && (
+            <div className="related">
+              <h3>More like this</h3>
+              <div className="skeleton skeleton-line" />
+              <div className="skeleton skeleton-line" style={{ width: '80%' }} />
+            </div>
+          )}
+          {related?.length > 0 && (
+            <section className="related">
+              <h3>More like this</h3>
+              <ul>
+                {related.map((a) => (
+                  <li key={a.id}>
+                    <button onClick={() => onOpen(a)}>
+                      <span className="related-title">{a.title}</span>
+                      <span className="related-meta">
+                        {a.source} · {timeAgo(a.published_at)}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
       </div>
     </div>
