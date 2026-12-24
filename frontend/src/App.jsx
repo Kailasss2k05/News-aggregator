@@ -25,11 +25,18 @@ export default function App() {
   const [bookmarks, setBookmarks] = useState([])
   const [bookmarksLoading, setBookmarksLoading] = useState(true)
   const [bookmarksError, setBookmarksError] = useState(null)
+  const touchedRef = useRef(new Set()) // ids starred or unstarred since the page opened
 
   function fetchBookmarks() {
     getBookmarks()
-      // Keep anything the user starred while this request was still running.
-      .then((saved) => setBookmarks((prev) => [...prev.filter((p) => !saved.some((b) => b.id === p.id)), ...saved]))
+      // If the user clicked a star while this request was running, their click is newer than this list.
+      // Their starred articles are already in `prev`, so add only the ones they haven't touched.
+      .then((saved) =>
+        setBookmarks((prev) => {
+          const clicked = prev.filter((b) => touchedRef.current.has(b.id))
+          return [...clicked, ...saved.filter((b) => !touchedRef.current.has(b.id))]
+        }),
+      )
       .catch((e) => setBookmarksError(e.message))
       .finally(() => setBookmarksLoading(false))
   }
@@ -53,6 +60,7 @@ export default function App() {
   // only this article, because others may have been starred while the request was running.
   async function toggleBookmark(article) {
     const removing = isBookmarked(article.id)
+    touchedRef.current.add(article.id)
     const apply = removing ? withoutArticle(article) : withArticle(article)
     const undo = removing ? withArticle(article) : withoutArticle(article)
     setBookmarks(apply)
