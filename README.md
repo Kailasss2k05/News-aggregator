@@ -1,5 +1,7 @@
 # 📰 News Aggregator — Quantiphi Vibe Coding Assessment
 
+[![CI](https://github.com/Kailasss2k05/News-aggregator/actions/workflows/ci.yml/badge.svg)](https://github.com/Kailasss2k05/News-aggregator/actions/workflows/ci.yml)
+
 A personalised news platform that aggregates articles from **NewsAPI** and **GNews** into one clean, infinite-scroll reading feed, with bookmarks and history stored in **MongoDB**, an **AI summarisation engine** (Groq LLM) and two chatbot features.
 
 ## Requirement status
@@ -27,6 +29,8 @@ A personalised news platform that aggregates articles from **NewsAPI** and **GNe
 | Quality | 81 pytest tests (offline: providers, Groq and Mongo faked), including outage and concurrency tests, ruff + oxlint, GitHub Actions CI |
 | Deployable | No hard-coded backend URL: Vite dev proxy locally, `VITE_API_URL` for a production build |
 
+Tested end to end with real NewsAPI, GNews and Groq keys and a real MongoDB, as well as with no keys and no database.
+
 ## Architecture
 ```
 React (Vite) ──► FastAPI ──► NewsAPI / GNews (parallel, normalised, deduped, cached)
@@ -37,21 +41,62 @@ React (Vite) ──► FastAPI ──► NewsAPI / GNews (parallel, normalised, 
 ```
 Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · Requirements: [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)
 
-## Run locally
-```bash
-# backend
-cd backend
-python -m venv venv && venv\Scripts\activate      # Linux/Mac: source venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env                               # add keys (all optional)
-uvicorn app.main:app --reload --port 8000          # API docs: http://localhost:8000/docs
+## Project structure
+```
+backend/
+  app/
+    main.py              FastAPI app, CORS, /api/health
+    config.py            settings from .env
+    db.py                Mongo client, startup choice of storage, circuit breaker
+    store.py             bookmarks, history, summaries (Mongo or local JSON file)
+    models.py            Pydantic models (Article, Summary, ...)
+    routers/             articles, users (bookmarks, history, For You), chat
+    services/            aggregator, summarizer, assistant, recommender
+    data/mock_articles.json
+  tests/                 pytest, all offline
+frontend/src/
+  App.jsx                views, search box, bookmarks state
+  api.js                 every backend call
+  hooks.js               view in the URL hash, light/dark theme
+  components/            Feed, ArticleCard, ReadingModal, HistoryView, NewsAssistant, BriefPlayer, CategoryTabs
+docs/                    requirements, architecture, task plan
+```
 
-# frontend
+## Run locally
+**You need:** Python 3.10+, Node.js 20.19+ or 22.12+ (required by Vite 8). Optional: MongoDB 4.2+ (local or a free Atlas cluster) and API keys. Without them the app still runs, with sample articles.
+
+Use two terminals.
+
+**Terminal 1: backend**
+```bash
+cd backend
+python -m venv venv
+venv\Scripts\activate               # Mac/Linux: source venv/bin/activate
+pip install -r requirements.txt
+copy .env.example .env              # Mac/Linux: cp .env.example .env
+uvicorn app.main:app --reload --port 8000
+```
+API docs: http://localhost:8000/docs
+
+**Terminal 2: frontend**
+```bash
 cd frontend
 npm install
-npm run dev                                         # http://localhost:5173 (proxies /api to :8000)
+npm run dev
 ```
-MongoDB is reachable via `MONGODB_URI` (local `mongodb://localhost:27017` or a free MongoDB Atlas cluster, version 4.2 or newer). If it doesn't answer when the backend starts, **everything still works**: bookmarks, history and summaries go to `backend/local_store.json` until the next restart. That is fine for a demo. For a real deployment set `STORAGE=mongo`: the file is for a single server process, and its data is not copied into Mongo later.
+Open http://localhost:5173. Vite forwards `/api` to the backend on port 8000.
+
+**Keys and MongoDB (optional):** put keys in `backend/.env` (see [Environment variables](#environment-variables)) and restart the backend.
+- **MongoDB:** used if it answers when the backend starts. Otherwise bookmarks, history and summaries go to `backend/local_store.json` until the next restart, which is fine for a demo. For a real deployment set `STORAGE=mongo`, because the file only works for a single server process and its data is not copied into Mongo later.
+
+### Troubleshooting
+| Problem | Fix |
+|---|---|
+| "Cannot reach the server" in the page | The backend isn't running in terminal 1, or isn't on port 8000 |
+| Not sure which keys or storage are in use | Open http://localhost:8000/api/health: it shows `sources`, `llm` and `storage` (`mongo` or `local-file`) |
+| Started MongoDB after the backend | Restart the backend; storage is chosen once, at startup |
+| Only 16 sample articles | No news keys in `backend/.env`, or the backend wasn't restarted after adding them |
+| Bookmarks gone after switching browser | Users are anonymous per browser (an id in localStorage); there are no accounts |
 
 ### Tests
 ```bash
@@ -59,7 +104,10 @@ cd backend
 pip install -r requirements-dev.txt
 pytest -q          # 81 tests, no network, no Mongo needed
 ruff check .
-cd ../frontend && npm run lint && npm run build
+
+cd ../frontend
+npm run lint
+npm run build
 ```
 CI runs the same on every push (`.github/workflows/ci.yml`), plus the tests against a real MongoDB 7.
 
@@ -67,13 +115,14 @@ CI runs the same on every push (`.github/workflows/ci.yml`), plus the tests agai
 ```bash
 cd frontend
 VITE_API_URL=https://your-backend.example.com/api npm run build   # static files in dist/
+# Windows PowerShell: $env:VITE_API_URL="https://your-backend.example.com/api"; npm run build
 ```
 Set `FRONTEND_ORIGIN` on the backend to the site's origin (comma-separate several).
 
 ## Environment variables
 | Variable | Purpose | Without it |
 |---|---|---|
-| `MONGODB_URI` | MongoDB connection | Tries `mongodb://localhost:27017`, else the local file |
+| `MONGODB_URI` | MongoDB connection (version 4.2 or newer) | Tries `mongodb://localhost:27017`, else the local file |
 | `STORAGE` | `auto` (Mongo if it answers at startup, else the file), `mongo` or `file` | `auto` |
 | `NEWSAPI_KEY` | NewsAPI source | Source skipped |
 | `GNEWS_API_KEY` | GNews source | Source skipped |
@@ -110,11 +159,15 @@ With no news keys the app uses `backend/app/data/mock_articles.json`, so it alwa
   - the assistant showed help for misspelt questions → added LLM intent classification with an offline fallback.
 - Tested error paths with no API keys and MongoDB down at the same time: no crashes, friendly messages everywhere.
 
-- **v1.1:** after the assessment, I used Claude to review the whole project and implement the improvements listed above, then checked each one with the test suite and a browser walkthrough. A second, independent AI review then found real bugs in that first version (a thread-pool deadlock, data that seemed to vanish during a Mongo outage, search results thrown away). Each was reproduced, fixed and covered by a test.
+- **v1.1:** after the assessment, I used Claude to review the whole project and implement the improvements listed above, then checked each one with the test suite and a browser walkthrough. Two more reviews followed, and each bug they found was reproduced, fixed and covered by a test:
+  - a second, independent AI review: a thread-pool deadlock that could hang the server, bookmarks that seemed to vanish during a Mongo outage, and search results that were thrown away;
+  - GitHub Copilot's pull request review: a bookmark could be lost if the connection dropped between two database updates (now one atomic update), one damaged record in the local file gave a 500 error, a double click could save the same history entry twice, and a slow first load could bring back a bookmark the user had just removed.
+- Finally tested by hand with real API keys and MongoDB.
 
 ## Limitations and next steps
 - Free news APIs truncate article content; the modal links to the full article.
 - The anonymous UUID is per browser; there are no accounts, so bookmarks don't follow you across devices.
 - Data in the local file is not copied into Mongo if you switch later.
+- MongoDB 4.2 or newer is needed (bookmark and history updates use update pipelines).
 - The For You ranking changes as you read, so an article can be skipped while you scroll; reloading shows it.
 - Next: user accounts, Docker / Cloud Run deployment with MongoDB Atlas, streaming LLM answers.
